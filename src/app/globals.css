@@ -1,0 +1,148 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-inter: 'Inter', system-ui, sans-serif;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-inter);
+  }
+
+  /* Focus visible accessible */
+  *:focus-visible {
+    outline: 2px solid theme('colors.etorf.primary');
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+
+  /* Scrollbar discrète */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: theme('colors.etorf.neutral.300');
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: theme('colors.etorf.neutral.400');
+  }
+}
+
+@layer components {
+  /* Boutons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-etorf-primary text-white hover:bg-etorf-primary-dark;
+  }
+
+  .btn-secondary {
+    @apply btn bg-etorf-neutral-100 text-etorf-neutral-900 hover:bg-etorf-neutral-200;
+  }
+
+  .btn-accent {
+    @apply btn bg-etorf-accent text-white hover:bg-etorf-accent-dark;
+  }
+
+  .btn-danger {
+    @apply btn bg-etorf-danger text-white hover:bg-red-700;
+  }
+
+  .btn-ghost {
+    @apply btn text-etorf-neutral-700 hover:bg-etorf-neutral-100;
+  }
+
+  /* Cartes */
+  .card {
+    @apply rounded-lg border border-etorf-neutral-200 bg-white shadow-card;
+  }
+
+  .card-hover {
+    @apply card transition-shadow hover:shadow-card-hover;
+  }
+
+  /* Formulaires */
+  .input {
+    @apply block w-full rounded-lg border border-etorf-neutral-300 bg-white px-3 py-2 text-sm text-etorf-neutral-900 placeholder:text-etorf-neutral-400 focus:border-etorf-primary focus:outline-none focus:ring-2 focus:ring-etorf-primary/20 disabled:cursor-not-allowed disabled:bg-etorf-neutral-100;
+  }
+
+  .label {
+    @apply mb-1 block text-sm font-medium text-etorf-neutral-700;
+  }
+
+  /* Badges de statut */
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-green-100 text-green-800;
+  }
+
+  .badge-warning {
+    @apply badge bg-amber-100 text-amber-800;
+  }
+
+  .badge-danger {
+    @apply badge bg-red-100 text-red-800;
+  }
+
+  .badge-neutral {
+    @apply badge bg-etorf-neutral-100 text-etorf-neutral-700;
+  }
+
+  /* Conteneur de page */
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Alertes */
+  .alert {
+    @apply rounded-lg border px-4 py-3 text-sm;
+  }
+
+  .alert-info {
+    @apply alert border-blue-200 bg-blue-50 text-blue-800;
+  }
+
+  .alert-success {
+    @apply alert border-green-200 bg-green-50 text-green-800;
+  }
+
+  .alert-warning {
+    @apply alert border-amber-200 bg-amber-50 text-amber-800;
+  }
+
+  .alert-danger {
+    @apply alert border-red-200 bg-red-50 text-red-800;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+  }
