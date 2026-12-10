@@ -15,20 +15,8 @@
       "schedule": "0 3 * * *"
     },
     {
-      "path": "/api/cron/dispute-deadlines",
-      "schedule": "0 * * * *"
-    },
-    {
       "path": "/api/cron/purge-expired",
       "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/cron/agent-alerts",
-      "schedule": "*/15 * * * *"
-    },
-    {
-      "path": "/api/cron/report-schedules",
-      "schedule": "0 * * * *"
     }
   ]
 }
