@@ -25,7 +25,8 @@ export async function createClient() {
       getAll() {
         return cookieStore.getAll();
       },
-      setAll(cookiesToSet) {
+      // On type explicitement les cookies pour TypeScript
+      setAll(cookiesToSet: { name: string; value: string; options: any }[]) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
             cookieStore.set(name, value, options);
