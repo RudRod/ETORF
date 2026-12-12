@@ -2,29 +2,41 @@ import { NextRequest } from 'next/server';
 import { createProjectSchema } from '@/lib/api/schemas/project';
 import { createProject } from '@/lib/services/project-service';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
+import { getAuthenticatedUser } from '@/lib/auth/get-user';
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. On récupère les données
+    // 1. Vérification de la session utilisateur
+    const { user, errorResponse } = await getAuthenticatedUser();
+    if (errorResponse) return errorResponse;
+
+    // 2. On récupère les données
     const body = await req.json();
 
-    // 2. On valide avec Zod
-    const result = createProjectSchema.safeParse(body);
+    // 3. On injecte l'account_id authentifié dans les données à valider
+    // Cela empêche un utilisateur de créer un projet pour quelqu'un d'autre.
+    const payload = {
+      ...body,
+      account_id: user.account_id, 
+    };
+
+    // 4. On valide avec Zod
+    const result = createProjectSchema.safeParse(payload);
     if (!result.success) {
       return apiZodError(result.error);
     }
 
-    // 3. On crée le projet via le service
+    // 5. On crée le projet via le service
     const { project, secret_key } = await createProject(result.data);
 
-    // 4. On retourne le succès (avec le secret en clair)
+    // 6. On retourne le succès
     return apiSuccess({
-      message: 'Projet créé avec succès. Conservez bien votre clé secrète, elle ne sera plus affichée.',
+      message: 'Projet créé avec succès. Conservez bien votre clé secrète.',
       project: {
-        id: project.id,
-        name: project.name,
-        public_key: project.public_key,
-        status: project.status,
+        id: (project as any).id,
+        name: (project as any).name,
+        public_key: (project as any).public_key,
+        status: (project as any).status,
       },
       secret_key: secret_key,
     }, 201);
