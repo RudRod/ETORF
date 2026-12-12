@@ -1,11 +1,20 @@
+import Image from 'next/image';
+
 export default function HomePage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4">
       <div className="max-w-2xl text-center">
-        <div className="mb-8">
-          <h1 className="text-5xl font-bold tracking-tight text-etorf-primary">
-            ETORF
-          </h1>
+        <div className="mb-8 flex flex-col items-center">
+          {/* On affiche le logo que tu as uploadé */}
+          <div className="relative w-48 h-24 mb-4">
+            <Image
+              src="/logo_etorf.png"
+              alt="Logo ETORF"
+              fill
+              className="object-contain"
+              priority
+            />
+          </div>
           <p className="mt-2 text-sm font-medium uppercase tracking-widest text-etorf-neutral-500">
             Easy Traceability of Online Received Funds
           </p>
