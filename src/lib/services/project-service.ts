@@ -3,7 +3,9 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { CreateProjectInput } from '@/lib/api/schemas/project';
 
 export async function createProject(data: CreateProjectInput) {
-  const supabase = createAdminClient();
+  // On caste le client en 'any' pour bypasser la vérification stricte des types
+  // tant que notre fichier types.ts ne contient pas les vraies définitions générées.
+  const supabase = createAdminClient() as any;
 
   // 1. Génération des clés
   const rawSecret = crypto.randomBytes(32).toString('hex');
@@ -41,12 +43,8 @@ export async function createProject(data: CreateProjectInput) {
     throw new Error(`Erreur de base de données : ${error.message}`);
   }
 
-  // On force le type ici pour éviter l'erreur TypeScript 'never'
-  // tant que les vrais types de la base ne sont pas générés.
-  const createdProject = project as any;
-
   return {
-    project: createdProject,
+    project,
     secret_key: secretKey,
   };
 }
