@@ -23,7 +23,7 @@ export async function createProject(data: CreateProjectInput) {
     .insert({
       account_id: data.account_id,
       type: data.type,
-      status: 'pending_review', // En attente de validation admin
+      status: 'pending_review',
       name: data.name,
       description: data.description,
       site_url: data.site_url,
@@ -31,7 +31,7 @@ export async function createProject(data: CreateProjectInput) {
       public_key: publicKey,
       secret_key_hash: secretHash,
       secret_key_prefix: secretPrefix,
-      reference_control_salt: referenceSalt, // Supabase stocke ça en bytea
+      reference_control_salt: referenceSalt,
       reference_length: 6,
     })
     .select()
@@ -41,9 +41,12 @@ export async function createProject(data: CreateProjectInput) {
     throw new Error(`Erreur de base de données : ${error.message}`);
   }
 
-  // On renvoie la clé secrète EN CLAIR une seule fois (elle ne sera plus jamais visible)
+  // On force le type ici pour éviter l'erreur TypeScript 'never'
+  // tant que les vrais types de la base ne sont pas générés.
+  const createdProject = project as any;
+
   return {
-    project,
+    project: createdProject,
     secret_key: secretKey,
   };
 }
