@@ -1,0 +1,174 @@
+{
+  "nav": {
+    "home": "Home",
+    "how": "How it works",
+    "useCases": "Use cases",
+    "pricing": "Pricing",
+    "faq": "FAQ",
+    "login": "Sign in",
+    "register": "Sign up"
+  },
+  "hero": {
+    "tagline": "Easy Traceability of Online Received Funds",
+    "title": "Trace every mobile payment you receive. Without ever holding a single franc.",
+    "subtitle": "Get a certified QR receipt for every transaction. No more doubts, no more disputes.",
+    "ctaPrimary": "Create my project for free",
+    "ctaSecondary": "See how it works"
+  },
+  "purpose": {
+    "title": "What is ETORF really for?",
+    "cards": [
+      {
+        "title": "Traces",
+        "text": "ETORF never holds funds. Money goes straight to your phone. ETORF observes, verifies, and keeps a trace."
+      },
+      {
+        "title": "Verifies",
+        "text": "Multi-criteria verification: unique reference, amount, date-time, operator, sender number. Automatic or manual mode."
+      },
+      {
+        "title": "Certifies",
+        "text": "A unique QR receipt is generated and sent to all parties. Scannable, exportable as PDF."
+      }
+    ],
+    "reassurance": "Your money stays in your Mobile Money account. ETORF only traces and certifies."
+  },
+  "howItWorks": {
+    "title": "How it works",
+    "steps": [
+      {
+        "number": "1",
+        "title": "Create your project",
+        "text": "Submit your project (site, app, marketplace, freelance, company). Admin review within 1–5 days. You receive your API keys."
+      },
+      {
+        "number": "2",
+        "title": "Integrate the button",
+        "text": "One line of code on your site, or a shareable link. Customers click « Pay with ETORF »."
+      },
+      {
+        "number": "3",
+        "title": "Get your QR receipt",
+        "text": "Each validated payment generates a QR receipt sent to all parties. PDF reports on demand."
+      }
+    ],
+    "modes": {
+      "title": "Two verification modes",
+      "android": {
+        "title": "Android mode (automatic)",
+        "text": "The app reads incoming SMS and matches them with pending requests. Works offline, syncs when online."
+      },
+      "web": {
+        "title": "Web mode (manual)",
+        "text": "For iPhone or phones without SMS reading. Receiver checks at least 3 of 5 points, or pastes the SMS, or uploads a screenshot."
+      }
+    }
+  },
+  "profiles": {
+    "title": "Who is it for?",
+    "subtitle": "6 profiles, one solution",
+    "items": [
+      {
+        "emoji": "🏪",
+        "name": "Social media freelancer",
+        "text": "You sell via WhatsApp, Facebook, TikTok, or Instagram. Your shareable link includes your offers and payment button."
+      },
+      {
+        "emoji": "💻",
+        "name": "Developer (site/app)",
+        "text": "You have a site or app. One line of code, and your customers pay with ETORF."
+      },
+      {
+        "emoji": "🛒",
+        "name": "Marketplace",
+        "text": "You host sellers. Your API key collects their registration and subscription fees. Automated reports."
+      },
+      {
+        "emoji": "🧑‍💼",
+        "name": "Marketplace seller",
+        "text": "You sell on a marketplace. You have your own account and keys, linked to the platform."
+      },
+      {
+        "emoji": "🏢",
+        "name": "Company / Employer",
+        "text": "You want to pay employees, contractors, partners, or donate. Create a campaign, share the link, trace everything."
+      },
+      {
+        "emoji": "🎁",
+        "name": "Individual (donation)",
+        "text": "You want to send a gift or support. Create a campaign and share the link with your recipient."
+      }
+    ]
+  },
+  "requirements": {
+    "title": "What to know before starting",
+    "items": [
+      "Have a Mobile Money number to receive funds",
+      "Have regular internet access to confirm payments",
+      "Provide an ID document for verification (1–5 days)",
+      "Specify for each offer whether payment happens before or after delivery",
+      "ETORF does not issue refunds, but arbitrates disputes via an AI agent + a human"
+    ]
+  },
+  "pricing": {
+    "title": "Simple, transparent pricing",
+    "subtitle": "Everything is prepaid through ETORF itself. No hidden fees.",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "columns": {
+      "type": "Type",
+      "key": "Opening key",
+      "monthly": "License / month",
+      "yearly": "License / year",
+      "threshold": "RCCM threshold"
+    },
+    "rows": [
+      { "type": "Site / App", "key": "3,000", "monthly": "5,000", "yearly": "60,000", "threshold": "2,000,000" },
+      { "type": "Marketplace", "key": "3,000", "monthly": "6,000", "yearly": "72,000", "threshold": "2,000,000" },
+      { "type": "Payout (company)", "key": "3,000", "monthly": "4,000", "yearly": "48,000", "threshold": "1,000,000" },
+      { "type": "Freelance", "key": "2,000", "monthly": "1,000", "yearly": "—", "threshold": "500,000" },
+      { "type": "Marketplace seller", "key": "2,000", "monthly": "1,000", "yearly": "—", "threshold": "500,000" }
+    ],
+    "currency": "XOF",
+    "tiersNote": "Tiers: +25% to +100% based on 30-day rolling validated volume, after RCCM validation."
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "items": [
+      {
+        "q": "Does ETORF hold my money?",
+        "a": "No. Money goes directly to your Mobile Money account. ETORF observes, traces, and certifies."
+      },
+      {
+        "q": "What happens in case of dispute?",
+        "a": "An AI agent analyzes evidence and contacts the receiver. If needed, a human admin takes over."
+      },
+      {
+        "q": "Can I use ETORF without a website?",
+        "a": "Yes. Freelancers and individuals have a shareable link to receive or send funds."
+      },
+      {
+        "q": "Is my data protected?",
+        "a": "Yes. ID documents are encrypted and accessible only to ETORF admin. Traceability data is purged after export."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Ready to secure your payments?",
+    "subtitle": "Join ETORF in 2 minutes. Free to start.",
+    "login": "Sign in",
+    "register": "Create my account"
+  },
+  "footer": {
+    "tagline": "Easy Traceability of Online Received Funds",
+    "links": {
+      "cgu": "Terms",
+      "legal": "Legal",
+      "privacy": "Privacy",
+      "dev": "Developer space",
+      "freelance": "Freelancer access"
+    },
+    "copyright": "© 2026 ETORF, subsidiary of Nour Enterprises BJ",
+    "parent": "Nour Enterprises BJ"
+  }
+}
