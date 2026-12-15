@@ -1,0 +1,174 @@
+{
+  "nav": {
+    "home": "Accueil",
+    "how": "Comment ça marche",
+    "useCases": "Cas d'usage",
+    "pricing": "Tarifs",
+    "faq": "FAQ",
+    "login": "Se connecter",
+    "register": "S'inscrire"
+  },
+  "hero": {
+    "tagline": "Easy Traceability of Online Received Funds",
+    "title": "Tracez chaque paiement mobile reçu. Sans jamais encaisser un franc.",
+    "subtitle": "Recevez un reçu QR certifié à chaque transaction. Fini les doutes, fini les litiges.",
+    "ctaPrimary": "Créer mon projet gratuitement",
+    "ctaSecondary": "Voir comment ça marche"
+  },
+  "purpose": {
+    "title": "À quoi sert réellement ETORF ?",
+    "cards": [
+      {
+        "title": "Trace",
+        "text": "ETORF n'encaisse aucun fonds. L'argent arrive directement sur ton mobile. ETORF observe, vérifie et garde une trace."
+      },
+      {
+        "title": "Vérifie",
+        "text": "Vérification multicritères : référence unique, montant, date-heure, opérateur, numéro expéditeur. En mode automatique ou manuel."
+      },
+      {
+        "title": "Certifie",
+        "text": "Un reçu QR unique est généré et envoyé à toutes les parties de la transaction. Vérifiable par scan, exportable en PDF."
+      }
+    ],
+    "reassurance": "Ton argent reste sur ton compte Mobile Money. ETORF ne fait que tracer et certifier."
+  },
+  "howItWorks": {
+    "title": "Comment ça marche ?",
+    "steps": [
+      {
+        "number": "1",
+        "title": "Crée ton projet",
+        "text": "Soumets ton projet (site, app, marketplace, freelance, entreprise). Validation admin sous 1 à 5 jours. Tu reçois tes clés API."
+      },
+      {
+        "number": "2",
+        "title": "Intègre le bouton",
+        "text": "Une seule ligne de code à coller sur ton site, ou un lien partageable à distribuer. Le client clique sur « Payer avec ETORF »."
+      },
+      {
+        "number": "3",
+        "title": "Reçois ton reçu QR",
+        "text": "Chaque paiement validé génère un reçu QR envoyé à toutes les parties. Rapports PDF à la demande."
+      }
+    ],
+    "modes": {
+      "title": "Deux modes de vérification",
+      "android": {
+        "title": "Mode Android (automatique)",
+        "text": "L'app lit les SMS de réception et compare à la liste des demandes. Fonctionne hors ligne, synchronise dès le retour d'internet."
+      },
+      "web": {
+        "title": "Mode Web (manuel)",
+        "text": "Pour iPhone ou téléphone sans puce. Le receveur confirme en cochant au moins 3 points sur 5, ou colle le SMS, ou upload une capture."
+      }
+    }
+  },
+  "profiles": {
+    "title": "À qui ça s'adresse ?",
+    "subtitle": "6 profils, une seule solution",
+    "items": [
+      {
+        "emoji": "🏪",
+        "name": "Freelance réseaux sociaux",
+        "text": "Tu vends via WhatsApp, Facebook, TikTok ou Instagram. Ton lien partageable contient tes offres et le bouton de paiement."
+      },
+      {
+        "emoji": "💻",
+        "name": "Développeur (site/app)",
+        "text": "Tu as un site ou une app. Une ligne de code à coller, et tes clients paient avec ETORF."
+      },
+      {
+        "emoji": "🛒",
+        "name": "Marketplace",
+        "text": "Tu héberges des vendeurs. Ta clé API encaisse leurs inscriptions et abonnements. Rapports automatiques."
+      },
+      {
+        "emoji": "🧑‍💼",
+        "name": "Vendeur de marketplace",
+        "text": "Tu vends sur une marketplace. Tu as ton propre compte et tes propres clés, rattachés à la plateforme."
+      },
+      {
+        "emoji": "🏢",
+        "name": "Entreprise / Employeur",
+        "text": "Tu veux rémunérer tes employés, prestataires, partenaires ou faire un don. Crée une campagne, partage le lien, trace tout."
+      },
+      {
+        "emoji": "🎁",
+        "name": "Particulier (don)",
+        "text": "Tu veux envoyer un don ou une aide. Crée une campagne et partage le lien à ton destinataire."
+      }
+    ]
+  },
+  "requirements": {
+    "title": "Ce qu'il faut savoir avant de commencer",
+    "items": [
+      "Avoir un numéro Mobile Money pour recevoir les fonds",
+      "Avoir un accès internet régulier pour confirmer les paiements",
+      "Fournir une pièce d'identité pour validation (1 à 5 jours)",
+      "Préciser pour chaque offre si le paiement a lieu avant ou après livraison",
+      "ETORF ne rembourse pas, mais arbitre les litiges via un agent IA + un humain"
+    ]
+  },
+  "pricing": {
+    "title": "Tarifs simples et transparents",
+    "subtitle": "Tout est prépayé via ETORF lui-même. Pas de frais cachés.",
+    "monthly": "Mensuel",
+    "yearly": "Annuel",
+    "columns": {
+      "type": "Type",
+      "key": "Clé d'ouverture",
+      "monthly": "Licence / mois",
+      "yearly": "Licence / an",
+      "threshold": "Seuil RCCM"
+    },
+    "rows": [
+      { "type": "Site / App", "key": "3 000", "monthly": "5 000", "yearly": "60 000", "threshold": "2 000 000" },
+      { "type": "Marketplace", "key": "3 000", "monthly": "6 000", "yearly": "72 000", "threshold": "2 000 000" },
+      { "type": "Payout (entreprise)", "key": "3 000", "monthly": "4 000", "yearly": "48 000", "threshold": "1 000 000" },
+      { "type": "Freelance", "key": "2 000", "monthly": "1 000", "yearly": "—", "threshold": "500 000" },
+      { "type": "Vendeur de marketplace", "key": "2 000", "monthly": "1 000", "yearly": "—", "threshold": "500 000" }
+    ],
+    "currency": "FCFA",
+    "tiersNote": "Paliers : +25 % à +100 % selon le volume validé sur 30 jours glissants, après validation du RCCM."
+  },
+  "faq": {
+    "title": "Questions fréquentes",
+    "items": [
+      {
+        "q": "ETORF encaisse-t-il mon argent ?",
+        "a": "Non. L'argent arrive directement sur ton compte Mobile Money. ETORF observe, trace et certifie."
+      },
+      {
+        "q": "Que se passe-t-il en cas de litige ?",
+        "a": "Un agent IA analyse les preuves et contacte le receveur. Si nécessaire, un administrateur humain prend le relais."
+      },
+      {
+        "q": "Puis-je utiliser ETORF sans site web ?",
+        "a": "Oui. Les freelances et les particuliers disposent d'un lien partageable pour recevoir ou envoyer des fonds."
+      },
+      {
+        "q": "Mes données sont-elles protégées ?",
+        "a": "Oui. Les pièces d'identité sont chiffrées et accessibles uniquement à l'administration. Les données de traçabilité sont purgées après export."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Prêt à sécuriser tes paiements ?",
+    "subtitle": "Rejoins ETORF en 2 minutes. Gratuit pour commencer.",
+    "login": "Se connecter",
+    "register": "Créer mon compte"
+  },
+  "footer": {
+    "tagline": "Easy Traceability of Online Received Funds",
+    "links": {
+      "cgu": "CGU",
+      "legal": "Mentions légales",
+      "privacy": "Confidentialité",
+      "dev": "Espace développeur",
+      "freelance": "Accès freelance"
+    },
+    "copyright": "© 2026 ETORF, filiale de Nour Enterprises BJ",
+    "parent": "Nour Enterprises BJ"
+  }
+}
