@@ -1,50 +1,24 @@
-import crypto from 'crypto';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { CreateProjectInput } from '@/lib/api/schemas/project';
+import { z } from 'zod';
 
-export async function createProject(data: CreateProjectInput) {
-  // On caste le client en 'any' pour bypasser la vérification stricte des types
-  // tant que notre fichier types.ts ne contient pas les vraies définitions générées.
-  const supabase = createAdminClient() as any;
-
-  // 1. Génération des clés
-  const rawSecret = crypto.randomBytes(32).toString('hex');
-  const secretKey = `sk_live_${rawSecret}`;
-  const publicKey = `pk_live_${crypto.randomBytes(16).toString('hex')}`;
-  
-  // 2. Hachage pour stockage sécurisé
-  const secretHash = crypto.createHash('sha256').update(secretKey).digest('hex');
-  const secretPrefix = secretKey.substring(0, 12);
-  
-  // 3. Sel pour les références (HMAC)
-  const referenceSalt = crypto.randomBytes(32).toString('hex');
-
-  // 4. Insertion en base
-  const { data: project, error } = await supabase
-    .from('projects')
-    .insert({
-      account_id: data.account_id,
-      type: data.type,
-      status: 'pending_review',
-      name: data.name,
-      description: data.description,
-      site_url: data.site_url,
-      emergency_phone: data.emergency_phone,
-      public_key: publicKey,
-      secret_key_hash: secretHash,
-      secret_key_prefix: secretPrefix,
-      reference_control_salt: referenceSalt,
-      reference_length: 6,
-    })
-    .select()
-    .single();
-
-  if (error) {
-    throw new Error(`Erreur de base de données : ${error.message}`);
+export const createProjectSchema = z.object({
+  type: z.enum(['website', 'app', 'marketplace', 'payout']),
+  name: z.string().min(2, 'Le nom doit faire au moins 2 caractères').max(100),
+  description: z.string().optional(),
+  site_url: z.string().url('URL invalide').optional(),
+  emergency_phone: z
+    .string()
+    .regex(/^\+[1-9][0-9]{6,14}$/, 'Format international requis (ex: +229XXXXXXXX)'),
+  account_id: z.string().uuid('ID de compte invalide'),
+}).refine((data) => {
+  // Pour website, app, marketplace : URL obligatoire
+  if (data.type === 'website' || data.type === 'app' || data.type === 'marketplace') {
+    return !!data.site_url;
   }
+  // Pour payout : pas d'URL requise
+  return true;
+}, {
+  message: "L'URL est obligatoire pour ce type de projet",
+  path: ['site_url'],
+});
 
-  return {
-    project,
-    secret_key: secretKey,
-  };
-}
+export type CreateProjectInput = z.infer<typeof createProjectSchema>;
