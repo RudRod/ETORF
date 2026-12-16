@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
+import { notifyReceiverPendingPayment } from '@/lib/email/notify';
 
 const submitSchema = z.object({
   transaction_id: z.string().min(4, 'ID de transaction requis').max(100),
@@ -19,7 +20,6 @@ export async function POST(
 
     const supabase = createAdminClient() as any;
 
-    // 1. Récupérer la demande
     const { data: pr, error } = await supabase
       .from('payment_requests')
       .select('id, status, expires_at, receiver_id')
@@ -36,7 +36,6 @@ export async function POST(
       return apiError('Cette demande a expiré', 410);
     }
 
-    // 2. Mettre à jour
     const { data: updated, error: updErr } = await supabase
       .from('payment_requests')
       .update({
@@ -48,7 +47,6 @@ export async function POST(
       .single();
 
     if (updErr) {
-      // Si c'est un conflit d'unicité sur transaction_id (déjà utilisé)
       if (updErr.code === '23505') {
         return apiError(
           'Cet ID de transaction a déjà été utilisé. Vérifiez votre SMS.',
@@ -58,7 +56,11 @@ export async function POST(
       return apiError(`Erreur mise à jour : ${updErr.message}`, 500);
     }
 
-    // Le trigger tg_payment_request_submitted passe le status à 'paid_pending_verif'
+    // Notifier le receveur (non bloquant)
+    notifyReceiverPendingPayment(pr.id).catch((err) =>
+      console.error('Erreur notifyReceiverPendingPayment (non bloquant):', err)
+    );
+
     return apiSuccess({
       message: 'Paiement soumis. En attente de vérification.',
       payment_request: updated,
