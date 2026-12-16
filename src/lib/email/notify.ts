@@ -4,6 +4,9 @@ import {
   paymentConfirmedEmail,
   paymentPendingEmail,
   disputeOpenedEmail,
+  validationRequiredAlarmEmail,
+  deliveryFinalAlertEmail,
+  deliveryConcludedEmail,
 } from './gmail';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -11,6 +14,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://etorf.vercel.app';
 
 // =====================================================================
 // Email au receveur quand un client soumet un paiement
+// + son d'alarme si l'offre nécessite une livraison manuelle
 // =====================================================================
 export async function notifyReceiverPendingPayment(paymentRequestId: string) {
   const supabase = createAdminClient() as any;
@@ -18,8 +22,8 @@ export async function notifyReceiverPendingPayment(paymentRequestId: string) {
   const { data: pr } = await supabase
     .from('payment_requests')
     .select(
-      `id, reference, amount_expected, currency,
-       offers(name),
+      `id, reference, amount_expected, currency, delivery_confirmation_required,
+       offers(name, delivery_type, delivery_mechanism),
        fund_receivers(display_name, account_id, accounts(email, full_name))`
     )
     .eq('id', paymentRequestId)
@@ -30,19 +34,42 @@ export async function notifyReceiverPendingPayment(paymentRequestId: string) {
   const receiverEmail = (pr as any).fund_receivers?.accounts?.email;
   if (!receiverEmail) return { sent: false, reason: 'no_email' };
 
+  const offer = (pr as any).offers;
+  const isManualDelivery =
+    pr.delivery_confirmation_required ||
+    (offer?.delivery_type === 'after_payment' && offer?.delivery_mechanism === 'manual');
+
   try {
+    // Si livraison manuelle → alerte avec son d'alarme
+    if (isManualDelivery) {
+      await sendEmail({
+        to: receiverEmail,
+        subject: `🚨 ACTION REQUISE — Valider le paiement ${pr.reference}`,
+        html: validationRequiredAlarmEmail({
+          offerName: offer?.name || 'Offre',
+          amount: Number(pr.amount_expected),
+          currency: pr.currency,
+          reference: pr.reference,
+          paymentUrl: `${APP_URL}/receveur`,
+          requiresDeliveryConfirmation: true,
+        }),
+      });
+      return { sent: true, kind: 'validation_alarm' };
+    }
+
+    // Sinon → email normal
     await sendEmail({
       to: receiverEmail,
       subject: `⏳ Paiement à confirmer — ${pr.reference}`,
       html: paymentPendingEmail({
-        offerName: pr.offers?.name || 'Offre',
+        offerName: offer?.name || 'Offre',
         amount: Number(pr.amount_expected),
         currency: pr.currency,
         reference: pr.reference,
         paymentUrl: `${APP_URL}/receveur`,
       }),
     });
-    return { sent: true };
+    return { sent: true, kind: 'validation_normal' };
   } catch (err: any) {
     console.error('Erreur email notifyReceiverPendingPayment:', err);
     return { sent: false, reason: err.message };
@@ -59,6 +86,7 @@ export async function notifyClientPaymentConfirmed(paymentRequestId: string) {
     .from('payment_requests')
     .select(
       `id, reference, amount_expected, currency, client_email, client_phone,
+       delivery_confirmation_required, delivery_max_time_hours, delivery_deadline_at,
        offers(name),
        receipts(receipt_number)`
     )
@@ -83,6 +111,8 @@ export async function notifyClientPaymentConfirmed(paymentRequestId: string) {
         reference: pr.reference,
         receiptNumber,
         receiptUrl: `${APP_URL}/r/${receiptNumber}`,
+        requiresDeliveryConfirmation: pr.delivery_confirmation_required || false,
+        deliveryDeadlineAt: pr.delivery_deadline_at || null,
       }),
     });
     return { sent: true };
@@ -131,7 +161,145 @@ export async function notifyDisputeOpened(disputeId: string) {
 }
 
 // =====================================================================
-// Email de rappel de licence (J-15, coupure, grâce)
+// Alerte finale de livraison (5 min avant deadline, 2 parties)
+// =====================================================================
+export async function notifyDeliveryFinalAlert(paymentRequestId: string) {
+  const supabase = createAdminClient() as any;
+
+  const { data: pr } = await supabase
+    .from('payment_requests')
+    .select(
+      `id, reference, client_email, delivery_max_time_hours, delivery_deadline_at,
+       offers(name),
+       fund_receivers(display_name, accounts(email, full_name))`
+    )
+    .eq('id', paymentRequestId)
+    .single();
+
+  if (!pr) return { sent: false, reason: 'not_found' };
+
+  const offerName = pr.offers?.name || 'Offre';
+  const receiverEmail = (pr as any).fund_receivers?.accounts?.email;
+  const receiverName = (pr as any).fund_receivers?.display_name || 'Receveur';
+  const clientEmail = pr.client_email;
+
+  const results: any[] = [];
+
+  // Email au receveur
+  if (receiverEmail) {
+    try {
+      await sendEmail({
+        to: receiverEmail,
+        subject: `⏰ URGENT — Confirmez la livraison (${pr.reference})`,
+        html: deliveryFinalAlertEmail({
+          party: 'receiver',
+          offerName,
+          reference: pr.reference,
+          deadlineAt: pr.delivery_deadline_at,
+          transactionUrl: `${APP_URL}/t/${pr.reference}`,
+        }),
+      });
+      results.push({ to: 'receiver', sent: true });
+    } catch (err: any) {
+      results.push({ to: 'receiver', sent: false, error: err.message });
+    }
+  }
+
+  // Email au client
+  if (clientEmail) {
+    try {
+      await sendEmail({
+        to: clientEmail,
+        subject: `⏰ URGENT — Confirmez la réception (${pr.reference})`,
+        html: deliveryFinalAlertEmail({
+          party: 'client',
+          offerName,
+          reference: pr.reference,
+          deadlineAt: pr.delivery_deadline_at,
+          transactionUrl: `${APP_URL}/t/${pr.reference}`,
+        }),
+      });
+      results.push({ to: 'client', sent: true });
+    } catch (err: any) {
+      results.push({ to: 'client', sent: false, error: err.message });
+    }
+  }
+
+  return { sent: results.some((r) => r.sent), results };
+}
+
+// =====================================================================
+// Notification de transaction conclue (aux 2 parties)
+// =====================================================================
+export async function notifyDeliveryConcluded(
+  paymentRequestId: string,
+  conclusionType: 'both_confirmed' | 'auto_closed'
+) {
+  const supabase = createAdminClient() as any;
+
+  const { data: pr } = await supabase
+    .from('payment_requests')
+    .select(
+      `id, reference, client_email, delivery_concluded_at,
+       offers(name),
+       fund_receivers(display_name, accounts(email))`
+    )
+    .eq('id', paymentRequestId)
+    .single();
+
+  if (!pr) return { sent: false, reason: 'not_found' };
+
+  const offerName = pr.offers?.name || 'Offre';
+  const receiverEmail = (pr as any).fund_receivers?.accounts?.email;
+  const clientEmail = pr.client_email;
+
+  const results: any[] = [];
+
+  if (receiverEmail) {
+    try {
+      await sendEmail({
+        to: receiverEmail,
+        subject: `✅ Transaction conclue — ${pr.reference}`,
+        html: deliveryConcludedEmail({
+          party: 'receiver',
+          offerName,
+          reference: pr.reference,
+          conclusionType,
+          concludedAt: pr.delivery_concluded_at,
+          transactionUrl: `${APP_URL}/t/${pr.reference}`,
+        }),
+      });
+      results.push({ to: 'receiver', sent: true });
+    } catch (err: any) {
+      results.push({ to: 'receiver', sent: false, error: err.message });
+    }
+  }
+
+  if (clientEmail) {
+    try {
+      await sendEmail({
+        to: clientEmail,
+        subject: `✅ Transaction conclue — ${pr.reference}`,
+        html: deliveryConcludedEmail({
+          party: 'client',
+          offerName,
+          reference: pr.reference,
+          conclusionType,
+          concludedAt: pr.delivery_concluded_at,
+          transactionUrl: `${APP_URL}/t/${pr.reference}`,
+        }),
+      });
+      results.push({ to: 'client', sent: true });
+    } catch (err: any) {
+      results.push({ to: 'client', sent: false, error: err.message });
+    }
+  }
+
+  return { sent: results.some((r) => r.sent), results };
+}
+
+// =====================================================================
+// Email de rappel de licence
 // =====================================================================
 export async function notifyLicenseReminder(
   receiverId: string,
@@ -191,4 +359,4 @@ export async function notifyLicenseReminder(
     console.error('Erreur email notifyLicenseReminder:', err);
     return { sent: false, reason: err.message };
   }
-}
+  }
