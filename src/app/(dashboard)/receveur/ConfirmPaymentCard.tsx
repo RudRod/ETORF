@@ -14,7 +14,14 @@ type PendingRequest = {
   client_operator: string | null;
   client_phone: string | null;
   transaction_id: string | null;
-  offers: { name: string };
+  client_email?: string | null;
+  delivery_confirmation_required?: boolean;
+  offers: {
+    name: string;
+    delivery_type?: string;
+    delivery_mechanism?: string;
+    delivery_interval_hours?: number;
+  };
   fund_receivers: { display_name: string };
 };
 
@@ -29,6 +36,14 @@ export default function ConfirmPaymentCard({ request }: { request: PendingReques
   const [error, setError] = useState<string | null>(null);
 
   const allThreeChecked = amountOk && datetimeOk && operatorOk;
+
+  // Détection livraison manuelle
+  const offer = request.offers;
+  const isManualDelivery =
+    request.delivery_confirmation_required ||
+    (offer?.delivery_type === 'after_payment' && offer?.delivery_mechanism === 'manual');
+
+  const deliveryIntervalHours = offer?.delivery_interval_hours;
 
   const handleManualConfirm = async () => {
     if (!allThreeChecked) return;
@@ -93,7 +108,7 @@ export default function ConfirmPaymentCard({ request }: { request: PendingReques
       <div className="flex justify-between items-start mb-4">
         <div>
           <h3 className="font-semibold text-etorf-neutral-900">
-            {request.offers.name}
+            {offer.name}
           </h3>
           <p className="text-xs font-mono text-etorf-neutral-500 mt-1">
             Réf : {request.reference}
@@ -120,6 +135,23 @@ export default function ConfirmPaymentCard({ request }: { request: PendingReques
           <p className="font-mono text-xs">{request.transaction_id || '—'}</p>
         </div>
       </div>
+
+      {/* Bandeau livraison manuelle */}
+      {isManualDelivery && (
+        <div className="bg-etorf-accent/10 border border-etorf-accent/30 rounded p-3 mb-4 text-sm">
+          <strong>📦 Livraison manuelle requise</strong>
+          <p className="mt-1 text-etorf-neutral-700">
+            Après avoir validé ce paiement, vous devrez préciser le{' '}
+            <strong>temps max pour satisfaire le client</strong>.
+            {deliveryIntervalHours && (
+              <>
+                {' '}
+                <em>Intervalle indicatif de l'offre : {deliveryIntervalHours}h.</em>
+              </>
+            )}
+          </p>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex gap-2 mb-4">
@@ -221,4 +253,4 @@ export default function ConfirmPaymentCard({ request }: { request: PendingReques
       )}
     </div>
   );
-          }
+            }
