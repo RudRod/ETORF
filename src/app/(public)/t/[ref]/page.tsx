@@ -11,6 +11,18 @@ type TimelineStep = {
   created_at: string;
 };
 
+type DeliveryState = {
+  confirmation_required: boolean;
+  max_time_hours: number | null;
+  deadline_at: string | null;
+  concluded_at: string | null;
+  conclusion_type: 'both_confirmed' | 'auto_closed' | null;
+  receiver_confirmed: boolean;
+  receiver_confirmed_at: string | null;
+  client_confirmed: boolean;
+  client_confirmed_at: string | null;
+};
+
 type Transaction = {
   type: 'payment' | 'payout';
   reference: string;
@@ -22,6 +34,8 @@ type Transaction = {
   receipt_number?: string;
   offer_name?: string;
   receiver_name?: string;
+  client_email?: string;
+  delivery?: DeliveryState;
   timeline: TimelineStep[];
 };
 
@@ -33,20 +47,55 @@ export default function PublicTransactionPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Modal confirmation client
+  const [showClientConfirmModal, setShowClientConfirmModal] = useState(false);
+  const [clientEmail, setClientEmail] = useState('');
+  const [clientNote, setClientNote] = useState('');
+  const [clientConfirmLoading, setClientConfirmLoading] = useState(false);
+  const [clientConfirmError, setClientConfirmError] = useState<string | null>(null);
+
+  const loadTransaction = async () => {
+    try {
+      const res = await fetch(`/api/t/${ref}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Transaction introuvable');
+      setTransaction(data.data.transaction);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch(`/api/t/${ref}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Transaction introuvable');
-        setTransaction(data.data.transaction);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    loadTransaction();
   }, [ref]);
+
+  const handleClientConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setClientConfirmError(null);
+    setClientConfirmLoading(true);
+
+    try {
+      const res = await fetch(`/api/payment-requests/${ref}/client-confirm-delivery`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_email: clientEmail,
+          note: clientNote || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur lors de la confirmation');
+
+      setShowClientConfirmModal(false);
+      await loadTransaction();
+    } catch (err: any) {
+      setClientConfirmError(err.message);
+    } finally {
+      setClientConfirmLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -90,6 +139,14 @@ export default function PublicTransactionPage() {
     color: 'badge-neutral',
     icon: '•',
   };
+
+  const delivery = transaction.delivery;
+  const deliveryActive =
+    delivery &&
+    delivery.confirmation_required &&
+    transaction.status === 'validated';
+
+  const deliveryConcluded = !!delivery?.concluded_at;
 
   return (
     <div className="min-h-screen bg-etorf-neutral-50 py-10 px-4">
@@ -148,6 +205,120 @@ export default function PublicTransactionPage() {
           </div>
         </div>
 
+        {/* Bloc livraison */}
+        {deliveryActive && (
+          <div
+            className={`card p-6 mb-4 border-2 ${
+              deliveryConcluded
+                ? 'border-green-300 bg-green-50'
+                : 'border-etorf-accent/40 bg-etorf-accent/5'
+            }`}
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-2xl">
+                {deliveryConcluded ? '✅' : '📦'}
+              </span>
+              <h2 className="font-semibold text-etorf-neutral-900">
+                {deliveryConcluded
+                  ? 'Transaction conclue'
+                  : 'Confirmation de livraison requise'}
+              </h2>
+            </div>
+
+            {deliveryConcluded ? (
+              <div className="space-y-3 text-sm">
+                <p className="text-etorf-neutral-700">
+                  {delivery.conclusion_type === 'both_confirmed'
+                    ? 'Les deux parties ont confirmé la livraison.'
+                    : 'La transaction a été clôturée automatiquement après le délai.'}
+                </p>
+                <p className="text-xs text-etorf-neutral-500">
+                  Conclue le{' '}
+                  {new Date(delivery.concluded_at!).toLocaleString('fr-FR')}
+                </p>
+
+                {/* Statut des 2 confirmations */}
+                <div className="grid grid-cols-2 gap-2 mt-3">
+                  <div className={`p-3 rounded border ${
+                    delivery.receiver_confirmed
+                      ? 'border-green-200 bg-green-50'
+                      : 'border-etorf-neutral-200 bg-white'
+                  }`}>
+                    <p className="text-xs text-etorf-neutral-500">Receveur</p>
+                    <p className="text-sm font-medium">
+                      {delivery.receiver_confirmed ? '✅ Confirmé' : '⚠️ Non confirmé'}
+                    </p>
+                  </div>
+                  <div className={`p-3 rounded border ${
+                    delivery.client_confirmed
+                      ? 'border-green-200 bg-green-50'
+                      : 'border-etorf-neutral-200 bg-white'
+                  }`}>
+                    <p className="text-xs text-etorf-neutral-500">Client</p>
+                    <p className="text-sm font-medium">
+                      {delivery.client_confirmed ? '✅ Confirmé' : '⚠️ Non confirmé'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3 text-sm">
+                {delivery.max_time_hours && delivery.deadline_at && (
+                  <div className="bg-white border border-etorf-neutral-200 rounded p-3">
+                    <p className="text-xs text-etorf-neutral-500">
+                      Délai max de livraison
+                    </p>
+                    <p className="font-semibold text-etorf-neutral-900">
+                      {delivery.max_time_hours}h — échéance le{' '}
+                      {new Date(delivery.deadline_at).toLocaleString('fr-FR')}
+                    </p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className={`p-3 rounded border ${
+                    delivery.receiver_confirmed
+                      ? 'border-green-200 bg-green-50'
+                      : 'border-etorf-neutral-200 bg-white'
+                  }`}>
+                    <p className="text-xs text-etorf-neutral-500">Receveur</p>
+                    <p className="text-sm font-medium">
+                      {delivery.receiver_confirmed ? '✅ A livré' : '⏳ En attente'}
+                    </p>
+                  </div>
+                  <div className={`p-3 rounded border ${
+                    delivery.client_confirmed
+                      ? 'border-green-200 bg-green-50'
+                      : 'border-etorf-neutral-200 bg-white'
+                  }`}>
+                    <p className="text-xs text-etorf-neutral-500">Client</p>
+                    <p className="text-sm font-medium">
+                      {delivery.client_confirmed ? '✅ A reçu' : '⏳ En attente'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Bouton de confirmation client */}
+                {!delivery.client_confirmed && (
+                  <button
+                    onClick={() => setShowClientConfirmModal(true)}
+                    className="btn-primary w-full"
+                  >
+                    Je suis le client — J'ai reçu ma livraison
+                  </button>
+                )}
+
+                <p className="text-xs text-etorf-neutral-500 text-center mt-2">
+                  Vous êtes le receveur ?{' '}
+                  <Link href="/receveur" className="text-etorf-primary hover:underline">
+                    Confirmez depuis votre tableau de bord
+                  </Link>
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Reçu QR */}
         {transaction.receipt_number && (
           <div className="card p-6 mb-4 bg-etorf-primary/5 border-etorf-primary/20">
@@ -198,6 +369,69 @@ export default function PublicTransactionPage() {
           © 2026 ETORF, filiale de Nour Enterprises BJ
         </p>
       </div>
+
+      {/* Modal confirmation client */}
+      {showClientConfirmModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6">
+            <h3 className="font-semibold text-lg mb-4">
+              Confirmer la réception
+            </h3>
+
+            {clientConfirmError && (
+              <div className="alert-danger mb-4 text-sm">{clientConfirmError}</div>
+            )}
+
+            <form onSubmit={handleClientConfirm} className="space-y-4">
+              <div>
+                <label className="label">
+                  Votre email (utilisé lors du paiement)
+                </label>
+                <input
+                  type="email"
+                  required
+                  className="input"
+                  placeholder="vous@exemple.com"
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                />
+                <p className="text-xs text-etorf-neutral-500 mt-1">
+                  Pour vérifier que vous êtes bien le client de cette transaction.
+                </p>
+              </div>
+
+              <div>
+                <label className="label">Note (optionnel)</label>
+                <textarea
+                  rows={2}
+                  className="input"
+                  placeholder="Ex : Colis bien reçu, merci !"
+                  value={clientNote}
+                  onChange={(e) => setClientNote(e.target.value)}
+                />
+              </div>
+
+              <div className="flex gap-2 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowClientConfirmModal(false)}
+                  className="btn-ghost"
+                  disabled={clientConfirmLoading}
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={clientConfirmLoading}
+                >
+                  {clientConfirmLoading ? 'Confirmation...' : 'Confirmer la réception'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
-}
+                }
