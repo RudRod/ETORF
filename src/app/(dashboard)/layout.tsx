@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Image from 'next/image';
+import { LogoutButton } from '@/components/LogoutButton';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,15 +9,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Link href="/dashboard" className="flex items-center gap-2">
             <span className="text-xl font-bold text-etorf-primary">ETORF</span>
           </Link>
-          
+
           <nav className="flex items-center gap-6 text-sm font-medium text-etorf-neutral-600">
             <Link href="/dashboard" className="hover:text-etorf-primary">Tableau de bord</Link>
             <Link href="/projects" className="hover:text-etorf-primary">Projets</Link>
-            <Link href="/login" className="text-etorf-danger hover:underline">Déconnexion</Link>
+            <LogoutButton />
           </nav>
         </div>
       </header>
-      
+
       <main>{children}</main>
     </div>
   );
