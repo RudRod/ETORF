@@ -56,8 +56,16 @@ export default function NewProjectPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erreur lors de la création');
 
-      router.push('/dashboard');
-      router.refresh();
+      // Stocker la réponse (clé secrète incluse) dans sessionStorage
+      sessionStorage.setItem(
+        'etorf_project_success',
+        JSON.stringify({
+          project: data.data.project,
+          secret_key: data.data.secret_key,
+        })
+      );
+
+      router.push('/projects/new/success');
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -83,7 +91,6 @@ export default function NewProjectPage() {
       {error && <div className="alert-danger mb-6">{error}</div>}
 
       <form onSubmit={handleSubmit} className="card p-6 space-y-6">
-        {/* Type de projet */}
         <div>
           <label className="label">Type de projet</label>
           <div className="grid grid-cols-2 gap-3">
@@ -108,7 +115,6 @@ export default function NewProjectPage() {
           </div>
         </div>
 
-        {/* Nom */}
         <div>
           <label className="label">Nom du projet</label>
           <input
@@ -122,7 +128,6 @@ export default function NewProjectPage() {
           />
         </div>
 
-        {/* Description */}
         <div>
           <label className="label">Description (optionnel)</label>
           <textarea
@@ -134,7 +139,6 @@ export default function NewProjectPage() {
           />
         </div>
 
-        {/* URL (conditionnelle) */}
         {requiresUrl && (
           <div>
             <label className="label">URL du site / de l'app</label>
@@ -150,7 +154,6 @@ export default function NewProjectPage() {
           </div>
         )}
 
-        {/* Téléphone d'urgence */}
         <div>
           <label className="label">Numéro à joindre en urgence</label>
           <input
@@ -188,4 +191,4 @@ export default function NewProjectPage() {
       </form>
     </div>
   );
-    }
+}
