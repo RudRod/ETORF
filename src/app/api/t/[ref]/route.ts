@@ -9,46 +9,68 @@ export async function GET(
   try {
     const supabase = createAdminClient() as any;
 
-    // 1. Chercher dans payment_requests
     const { data: pr } = await supabase
       .from('payment_requests')
       .select(
-        `id, reference, status, amount_expected, currency, created_at, validated_at,
+        `id, reference, status, amount_expected, currency, created_at, validated_at, client_email,
+         delivery_confirmation_required, delivery_max_time_hours, delivery_deadline_at,
+         delivery_concluded_at, delivery_conclusion_type,
+         receiver_delivery_confirmed_at, client_delivery_confirmed_at,
          offers(name),
          fund_receivers(display_name),
-         receipts(receipt_number)`
+         receipts(receipt_number),
+         delivery_confirmations(party, confirmed_at)`
       )
       .eq('reference', params.ref)
       .single();
 
-    if (pr) {
-      // Timeline des payment_requests
-      const { data: timeline } = await supabase
-        .from('transaction_timeline')
-        .select('step, actor, message, created_at')
-        .eq('payment_request_id', pr.id)
-        .order('created_at', { ascending: true });
+    if (!pr) return apiError('Transaction introuvable', 404);
 
-      return apiSuccess({
-        transaction: {
-          type: 'payment',
-          reference: pr.reference,
-          status: pr.status,
-          amount: Number(pr.amount_expected),
-          currency: pr.currency,
-          created_at: pr.created_at,
-          validated_at: pr.validated_at,
-          receipt_number: pr.receipts?.receipt_number || null,
-          offer_name: pr.offers?.name || null,
-          receiver_name: pr.fund_receivers?.display_name || null,
-          timeline: timeline || [],
-        },
-      });
+    const { data: timeline } = await supabase
+      .from('transaction_timeline')
+      .select('step, actor, message, created_at')
+      .eq('payment_request_id', pr.id)
+      .order('created_at', { ascending: true });
+
+    const confirmations = (pr as any).delivery_confirmations || [];
+    const receiverConfirmed = confirmations.some((c: any) => c.party === 'receiver');
+    const clientConfirmed = confirmations.some((c: any) => c.party === 'client');
+
+    // Construire le bloc delivery
+    let delivery = null;
+    if (pr.delivery_confirmation_required) {
+      delivery = {
+        confirmation_required: true,
+        max_time_hours: pr.delivery_max_time_hours,
+        deadline_at: pr.delivery_deadline_at,
+        concluded_at: pr.delivery_concluded_at,
+        conclusion_type: pr.delivery_conclusion_type,
+        receiver_confirmed: receiverConfirmed,
+        receiver_confirmed_at:
+          confirmations.find((c: any) => c.party === 'receiver')?.confirmed_at || null,
+        client_confirmed: clientConfirmed,
+        client_confirmed_at:
+          confirmations.find((c: any) => c.party === 'client')?.confirmed_at || null,
+      };
     }
 
-    // 2. Si non trouvé dans payment_requests, chercher par référence dans payout_recipients
-    // (mais dans notre flux, les payout passent par payment_requests aussi)
-    return apiError('Transaction introuvable', 404);
+    return apiSuccess({
+      transaction: {
+        type: 'payment',
+        reference: pr.reference,
+        status: pr.status,
+        amount: Number(pr.amount_expected),
+        currency: pr.currency,
+        created_at: pr.created_at,
+        validated_at: pr.validated_at,
+        client_email: pr.client_email,
+        receipt_number: (pr as any).receipts?.receipt_number || null,
+        offer_name: (pr as any).offers?.name || null,
+        receiver_name: (pr as any).fund_receivers?.display_name || null,
+        delivery,
+        timeline: timeline || [],
+      },
+    });
   } catch (error: any) {
     console.error('Erreur API Transaction:', error);
     return apiError(error.message || 'Erreur interne', 500);
