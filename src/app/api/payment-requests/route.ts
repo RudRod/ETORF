@@ -4,7 +4,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
 
 const createPaymentRequestSchema = z.object({
-  offer_id: z.string().uuid('ID d\'offre invalide'),
+  offer_id: z.string().uuid("ID d'offre invalide"),
+  public_key: z.string().optional(),
   client_operator: z.string().optional(),
   client_phone: z.string().optional(),
 });
@@ -13,10 +14,9 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const result = createPaymentRequestSchema.safeParse(body);
-
     if (!result.success) return apiZodError(result.error);
 
-    const { offer_id, client_operator, client_phone } = result.data;
+    const { offer_id, public_key, client_operator, client_phone } = result.data;
     const supabase = createAdminClient() as any;
 
     // 1. Récupérer l'offre + son receiver
@@ -33,10 +33,15 @@ export async function POST(req: NextRequest) {
 
     const receiver = (offer as any).fund_receivers;
     if (!receiver || receiver.status !== 'active') {
-      return apiError('Le receveur de cette offre n\'est pas actif', 410);
+      return apiError("Le receveur de cette offre n'est pas actif", 410);
     }
 
-    // 2. Générer la référence unique via la fonction SQL
+    // 2. Vérifier la clé publique si fournie (script embarquable)
+    if (public_key && receiver.public_key !== public_key) {
+      return apiError('Clé publique invalide pour cette offre', 403);
+    }
+
+    // 3. Générer la référence unique
     const { data: refData, error: refErr } = await supabase.rpc('fn_next_reference', {
       p_receiver_id: offer.receiver_id,
     });
@@ -47,7 +52,7 @@ export async function POST(req: NextRequest) {
 
     const { reference, sequence, length } = refData[0];
 
-    // 3. Créer la demande de paiement
+    // 4. Créer la demande
     const { data: paymentRequest, error: prErr } = await supabase
       .from('payment_requests')
       .insert({
@@ -88,4 +93,4 @@ export async function POST(req: NextRequest) {
     console.error('Erreur API Payment Requests POST:', error);
     return apiError(error.message || 'Erreur interne', 500);
   }
-          }
+}
