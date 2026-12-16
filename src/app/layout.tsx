@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import { PwaRegister } from '@/components/PwaRegister';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
   authors: [{ name: 'Nour Enterprises BJ' }],
   creator: 'Nour Enterprises BJ',
   publisher: 'Nour Enterprises BJ',
+  manifest: '/manifest.json',
   keywords: [
     'ETORF',
     'paiement mobile',
@@ -73,6 +75,11 @@ export const metadata: Metadata = {
     icon: '/favicon.ico',
     apple: '/logo_etorf.png',
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'ETORF',
+  },
 };
 
 export const viewport: Viewport = {
@@ -89,8 +96,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className={inter.variable}>
+      <head>
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="ETORF" />
+      </head>
       <body className="min-h-screen bg-etorf-neutral-50 text-etorf-neutral-900 antialiased">
         {children}
+        <PwaRegister />
       </body>
     </html>
   );
