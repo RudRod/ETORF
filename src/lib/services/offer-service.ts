@@ -34,6 +34,8 @@ export async function createOffer(receiverId: string, data: CreateOfferInput) {
       description: data.description || null,
       price: data.price,
       delivery_type: data.delivery_type,
+      delivery_mechanism: data.delivery_mechanism || null,
+      delivery_interval_hours: data.delivery_interval_hours || null,
       delivery_details: data.delivery_details || null,
       active: data.active ?? true,
       sort_order: data.sort_order ?? 0,
@@ -53,6 +55,8 @@ export async function updateOffer(offerId: string, data: UpdateOfferInput) {
   if (data.description !== undefined) updates.description = data.description;
   if (data.price !== undefined) updates.price = data.price;
   if (data.delivery_type !== undefined) updates.delivery_type = data.delivery_type;
+  if (data.delivery_mechanism !== undefined) updates.delivery_mechanism = data.delivery_mechanism;
+  if (data.delivery_interval_hours !== undefined) updates.delivery_interval_hours = data.delivery_interval_hours;
   if (data.delivery_details !== undefined) updates.delivery_details = data.delivery_details;
   if (data.active !== undefined) updates.active = data.active;
   if (data.sort_order !== undefined) updates.sort_order = data.sort_order;
@@ -87,7 +91,9 @@ export async function listOffers(receiverId: string, includeArchived = false) {
 
   let query = supabase
     .from('offers')
-    .select('id, name, description, price, currency, delivery_type, delivery_details, active, archived_at, sort_order, created_at, updated_at')
+    .select(
+      'id, name, description, price, currency, delivery_type, delivery_mechanism, delivery_interval_hours, delivery_details, active, archived_at, sort_order, created_at, updated_at'
+    )
     .eq('receiver_id', receiverId)
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: false });
