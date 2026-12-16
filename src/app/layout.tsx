@@ -9,7 +9,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://etorf.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://etorf.vercel.app'),
   title: {
     default: 'ETORF — Easy Traceability of Online Received Funds',
     template: '%s | ETORF',
@@ -47,6 +47,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'fr_BJ',
+    alternateLocale: ['en_US'],
     url: '/',
     siteName: 'ETORF',
     title: 'ETORF — Easy Traceability of Online Received Funds',
@@ -54,7 +55,7 @@ export const metadata: Metadata = {
       "Tracez et validez automatiquement vos paiements mobiles reçus. Reçu certifié par code QR. Filiale de Nour Enterprises BJ.",
     images: [
       {
-        url: '/logo_etorf.png',
+        url: '/logo_etorf.jpg',
         width: 1200,
         height: 630,
         alt: 'ETORF',
@@ -66,7 +67,7 @@ export const metadata: Metadata = {
     title: 'ETORF — Easy Traceability of Online Received Funds',
     description:
       "Tracez et validez automatiquement vos paiements mobiles reçus. Reçu certifié par code QR.",
-    images: ['/logo_etorf.png'],
+    images: ['/logo_etorf.jpg'],
   },
   icons: {
     icon: '/favicon.ico',
