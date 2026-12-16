@@ -11,8 +11,8 @@
   "hero": {
     "tagline": "Easy Traceability of Online Received Funds",
     "title": "Trace every mobile payment you receive. Without ever holding a single franc.",
-    "subtitle": "Get a certified QR receipt for every transaction. No more doubts, no more disputes.",
-    "ctaPrimary": "Create my project for free",
+    "subtitle": "Get a certified QR receipt for every transaction: verifiable payments and faster dispute handling.",
+    "ctaPrimary": "Create my free account",
     "ctaSecondary": "See how it works"
   },
   "purpose": {
@@ -39,7 +39,7 @@
       {
         "number": "1",
         "title": "Create your project",
-        "text": "Submit your project (site, app, marketplace, freelance, company). Admin review within 1–5 days. You receive your API keys."
+        "text": "Submit your project (site, app, marketplace, freelance, company). Admin review within 1 to 5 days. Once approved, you pay the key fee and receive your API keys."
       },
       {
         "number": "2",
@@ -60,7 +60,7 @@
       },
       "web": {
         "title": "Web mode (manual)",
-        "text": "For iPhone or phones without SMS reading. Receiver checks at least 3 of 5 points, or pastes the SMS, or uploads a screenshot."
+        "text": "For iPhone or phones without a SIM receiving funds. The receiver checks their mobile money, then confirms the 3 required points: amount, date-time and sending operator."
       }
     }
   },
@@ -91,7 +91,7 @@
       {
         "emoji": "🏢",
         "name": "Company / Employer",
-        "text": "You want to pay employees, contractors, partners, or donate. Create a campaign, share the link, trace everything."
+        "text": "You pay salaries, contractors or partners in bulk by mobile money? Create a campaign: ETORF traces every payment and issues a QR receipt to each beneficiary."
       },
       {
         "emoji": "🎁",
@@ -103,16 +103,20 @@
   "requirements": {
     "title": "What to know before starting",
     "items": [
-      "Have a Mobile Money number to receive funds",
-      "Have regular internet access to confirm payments",
-      "Provide an ID document for verification (1–5 days)",
-      "Specify for each offer whether payment happens before or after delivery",
-      "ETORF does not issue refunds, but arbitrates disputes via an AI agent + a human"
+      "Have a mobile money number dedicated to your project's payments",
+      "Have an Android smartphone with a SIM that receives funds (or use the web app)",
+      "Allow the app to read SMS and turn off battery optimisation",
+      "Have regular internet access to sync and confirm payments",
+      "Provide a valid ID (and the site owner's if it isn't you), reviewed within 1 to 5 days",
+      "State, for each offer, whether delivery happens before or after payment",
+      "Run a lawful activity (500,000 FCFA daily cap until your RCCM is submitted)",
+      "Keep an active licence (reminder 15 days before expiry, 3 days of grace)",
+      "ETORF does not refund: an AI agent prepares disputes, a human decides"
     ]
   },
   "pricing": {
     "title": "Simple, transparent pricing",
-    "subtitle": "Everything is prepaid through ETORF itself. No hidden fees.",
+    "subtitle": "Free account creation. Key and licence are prepaid through ETORF itself. No hidden fees.",
     "monthly": "Monthly",
     "yearly": "Yearly",
     "columns": {
@@ -141,7 +145,7 @@
       },
       {
         "q": "What happens in case of dispute?",
-        "a": "An AI agent analyzes evidence and contacts the receiver. If needed, a human admin takes over."
+        "a": "An AI agent reviews the evidence and contacts the receiver. Any decision affecting a party is confirmed by a human administrator."
       },
       {
         "q": "Can I use ETORF without a website?",
@@ -155,7 +159,7 @@
   },
   "cta": {
     "title": "Ready to secure your payments?",
-    "subtitle": "Join ETORF in 2 minutes. Free to start.",
+    "subtitle": "Join ETORF in 2 minutes. Account creation is free.",
     "login": "Sign in",
     "register": "Create my account"
   },
