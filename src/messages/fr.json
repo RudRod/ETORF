@@ -11,8 +11,8 @@
   "hero": {
     "tagline": "Easy Traceability of Online Received Funds",
     "title": "Tracez chaque paiement mobile reçu. Sans jamais encaisser un franc.",
-    "subtitle": "Recevez un reçu QR certifié à chaque transaction. Fini les doutes, fini les litiges.",
-    "ctaPrimary": "Créer mon projet gratuitement",
+    "subtitle": "Recevez un reçu QR certifié à chaque transaction : des paiements vérifiables et des litiges traités plus vite.",
+    "ctaPrimary": "Créer mon compte gratuitement",
     "ctaSecondary": "Voir comment ça marche"
   },
   "purpose": {
@@ -39,7 +39,7 @@
       {
         "number": "1",
         "title": "Crée ton projet",
-        "text": "Soumets ton projet (site, app, marketplace, freelance, entreprise). Validation admin sous 1 à 5 jours. Tu reçois tes clés API."
+        "text": "Soumets ton projet (site, app, marketplace, freelance, entreprise). Validation admin sous 1 à 5 jours. Une fois validé, tu paies les frais de clé et tu reçois tes clés API."
       },
       {
         "number": "2",
@@ -60,7 +60,7 @@
       },
       "web": {
         "title": "Mode Web (manuel)",
-        "text": "Pour iPhone ou téléphone sans puce. Le receveur confirme en cochant au moins 3 points sur 5, ou colle le SMS, ou upload une capture."
+        "text": "Pour iPhone ou téléphone sans puce. Le receveur vérifie dans son mobile money, puis confirme les 3 points obligatoires : montant, date-heure et opérateur d'envoi."
       }
     }
   },
@@ -91,7 +91,7 @@
       {
         "emoji": "🏢",
         "name": "Entreprise / Employeur",
-        "text": "Tu veux rémunérer tes employés, prestataires, partenaires ou faire un don. Crée une campagne, partage le lien, trace tout."
+        "text": "Tu rémunères en masse (salaires, prestataires, partenaires) par mobile money ? Crée une campagne, ETORF trace chaque versement et remet un reçu QR à chaque bénéficiaire."
       },
       {
         "emoji": "🎁",
@@ -103,16 +103,20 @@
   "requirements": {
     "title": "Ce qu'il faut savoir avant de commencer",
     "items": [
-      "Avoir un numéro Mobile Money pour recevoir les fonds",
-      "Avoir un accès internet régulier pour confirmer les paiements",
-      "Fournir une pièce d'identité pour validation (1 à 5 jours)",
-      "Préciser pour chaque offre si le paiement a lieu avant ou après livraison",
-      "ETORF ne rembourse pas, mais arbitre les litiges via un agent IA + un humain"
+      "Avoir un numéro mobile money dédié aux paiements de ton projet",
+      "Avoir un smartphone Android avec puce de réception de fonds (ou utiliser l'app web)",
+      "Autoriser l'accès aux SMS à l'app et désactiver l'optimisation de batterie",
+      "Avoir un accès internet régulier pour synchroniser et confirmer les paiements",
+      "Fournir une pièce d'identité valide (et celle du propriétaire du site si ce n'est pas toi), validée en 1 à 5 jours",
+      "Préciser, pour chaque offre, si la livraison a lieu avant ou après paiement",
+      "Exercer une activité licite (plafond de 500 000 FCFA par jour tant que le RCCM n'est pas présenté)",
+      "Garder une licence active (rappel 15 jours avant l'échéance, 3 jours de grâce)",
+      "ETORF ne rembourse pas : un agent IA prépare les litiges, un humain décide"
     ]
   },
   "pricing": {
     "title": "Tarifs simples et transparents",
-    "subtitle": "Tout est prépayé via ETORF lui-même. Pas de frais cachés.",
+    "subtitle": "Création de compte gratuite. Clé et licence prépayées via ETORF lui-même. Pas de frais cachés.",
     "monthly": "Mensuel",
     "yearly": "Annuel",
     "columns": {
@@ -141,7 +145,7 @@
       },
       {
         "q": "Que se passe-t-il en cas de litige ?",
-        "a": "Un agent IA analyse les preuves et contacte le receveur. Si nécessaire, un administrateur humain prend le relais."
+        "a": "Un agent IA analyse les preuves et contacte le receveur. Toute décision qui engage une partie est confirmée par un humain de l'administration."
       },
       {
         "q": "Puis-je utiliser ETORF sans site web ?",
@@ -155,7 +159,7 @@
   },
   "cta": {
     "title": "Prêt à sécuriser tes paiements ?",
-    "subtitle": "Rejoins ETORF en 2 minutes. Gratuit pour commencer.",
+    "subtitle": "Rejoins ETORF en 2 minutes. Création de compte gratuite.",
     "login": "Se connecter",
     "register": "Créer mon compte"
   },
