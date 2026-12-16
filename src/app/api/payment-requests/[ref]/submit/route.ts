@@ -7,6 +7,7 @@ import { notifyReceiverPendingPayment } from '@/lib/email/notify';
 const submitSchema = z.object({
   transaction_id: z.string().min(4, 'ID de transaction requis').max(100),
   client_operator: z.string().min(2, 'Opérateur requis').max(50),
+  client_email: z.string().email('Email invalide').optional().or(z.literal('')),
 });
 
 export async function POST(
@@ -22,26 +23,51 @@ export async function POST(
 
     const { data: pr, error } = await supabase
       .from('payment_requests')
-      .select('id, status, expires_at, receiver_id')
+      .select(
+        'id, status, expires_at, receiver_id, delivery_confirmation_required, offers(delivery_type, delivery_mechanism)'
+      )
       .eq('reference', params.ref)
       .single();
 
     if (error || !pr) return apiError('Demande introuvable', 404);
 
     if (pr.status !== 'awaiting_payment') {
-      return apiError(`Cette demande n'est plus en attente de paiement (statut : ${pr.status})`, 409);
+      return apiError(
+        `Cette demande n'est plus en attente de paiement (statut : ${pr.status})`,
+        409
+      );
     }
 
     if (new Date(pr.expires_at) < new Date()) {
       return apiError('Cette demande a expiré', 410);
     }
 
+    // Détection livraison manuelle requise
+    const offer = (pr as any).offers;
+    const requiresDeliveryConfirmation =
+      pr.delivery_confirmation_required ||
+      (offer?.delivery_type === 'after_payment' && offer?.delivery_mechanism === 'manual');
+
+    // Si livraison manuelle → email client obligatoire
+    if (requiresDeliveryConfirmation && (!result.data.client_email || result.data.client_email === '')) {
+      return apiError(
+        'Un email est obligatoire pour cette offre (livraison manuelle requise)',
+        400
+      );
+    }
+
+    const updateData: any = {
+      transaction_id: result.data.transaction_id,
+      client_operator: result.data.client_operator,
+    };
+
+    if (result.data.client_email && result.data.client_email !== '') {
+      updateData.client_email = result.data.client_email;
+    }
+
     const { data: updated, error: updErr } = await supabase
       .from('payment_requests')
-      .update({
-        transaction_id: result.data.transaction_id,
-        client_operator: result.data.client_operator,
-      })
+      .update(updateData)
       .eq('id', pr.id)
       .select('id, reference, status')
       .single();
