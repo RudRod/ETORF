@@ -11,8 +11,15 @@ type PaymentRequest = {
   currency: string;
   status: string;
   expires_at: string;
-  offer: { name: string; description?: string };
+  offer: {
+    name: string;
+    description?: string;
+    delivery_type?: string;
+    delivery_mechanism?: string;
+    delivery_interval_hours?: number;
+  };
   receiver: { name: string; phone?: string };
+  client_email?: string | null;
 };
 
 export default function PayPage() {
@@ -25,6 +32,7 @@ export default function PayPage() {
 
   const [operator, setOperator] = useState('');
   const [transactionId, setTransactionId] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -56,6 +64,7 @@ export default function PayPage() {
         body: JSON.stringify({
           transaction_id: transactionId,
           client_operator: operator,
+          client_email: clientEmail,
         }),
       });
       const data = await res.json();
@@ -93,6 +102,13 @@ export default function PayPage() {
     );
   }
 
+  // Détecte si la double confirmation est requise
+  const requiresDeliveryConfirmation =
+    request.offer.delivery_type === 'after_payment' &&
+    request.offer.delivery_mechanism === 'manual';
+
+  const deliveryIntervalHours = request.offer.delivery_interval_hours;
+
   if (submitted) {
     return (
       <div className="min-h-screen bg-etorf-neutral-50 py-10 px-4">
@@ -112,6 +128,18 @@ export default function PayPage() {
               {request.reference}
             </p>
           </div>
+
+          {requiresDeliveryConfirmation && (
+            <div className="alert-info text-sm text-left mb-4">
+              <strong>📦 Livraison manuelle requise</strong>
+              <p className="mt-1">
+                Vous recevrez un email dès que le receveur aura validé votre paiement.
+                Vous devrez alors <strong>confirmer la réception</strong> de votre
+                commande sur la page de la transaction.
+              </p>
+            </div>
+          )}
+
           <Link
             href={`/t/${request.reference}`}
             className="btn-primary w-full"
@@ -144,6 +172,18 @@ export default function PayPage() {
               {request.offer.description}
             </p>
           )}
+
+          {/* Info livraison */}
+          {requiresDeliveryConfirmation && deliveryIntervalHours && (
+            <div className="bg-etorf-accent/10 border border-etorf-accent/30 rounded p-3 mb-3 text-xs text-etorf-neutral-700">
+              <strong>📦 Livraison sous {deliveryIntervalHours}h</strong>
+              <p className="mt-1">
+                Le receveur s'engage à vous livrer dans cet intervalle.
+                Vous devrez confirmer la réception après validation du paiement.
+              </p>
+            </div>
+          )}
+
           <div className="flex justify-between items-center pt-3 border-t border-etorf-neutral-200">
             <span className="text-etorf-neutral-600">Montant à payer</span>
             <span className="text-2xl font-bold text-etorf-primary">
@@ -229,6 +269,25 @@ export default function PayPage() {
               </p>
             </div>
 
+            <div>
+              <label className="label">
+                Votre email {requiresDeliveryConfirmation && <span className="text-etorf-danger">*</span>}
+              </label>
+              <input
+                type="email"
+                required={requiresDeliveryConfirmation}
+                className="input"
+                placeholder="vous@exemple.com"
+                value={clientEmail}
+                onChange={(e) => setClientEmail(e.target.value)}
+              />
+              <p className="text-xs text-etorf-neutral-500 mt-1">
+                {requiresDeliveryConfirmation
+                  ? 'Vous recevrez un email pour confirmer la réception de votre commande.'
+                  : 'Optionnel — pour recevoir votre reçu par email.'}
+              </p>
+            </div>
+
             <button
               type="submit"
               disabled={submitting}
@@ -245,4 +304,4 @@ export default function PayPage() {
       </div>
     </div>
   );
-}
+        }
