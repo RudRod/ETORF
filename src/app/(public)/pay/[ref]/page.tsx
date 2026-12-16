@@ -1,0 +1,248 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+
+type PaymentRequest = {
+  id: string;
+  reference: string;
+  amount_expected: number;
+  currency: string;
+  status: string;
+  expires_at: string;
+  offer: { name: string; description?: string };
+  receiver: { name: string; phone?: string };
+};
+
+export default function PayPage() {
+  const params = useParams();
+  const ref = params.ref as string;
+
+  const [request, setRequest] = useState<PaymentRequest | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [operator, setOperator] = useState('');
+  const [transactionId, setTransactionId] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch(`/api/payment-requests/${ref}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Demande introuvable');
+        setRequest(data.data.payment_request);
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [ref]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const res = await fetch(`/api/payment-requests/${ref}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          transaction_id: transactionId,
+          client_operator: operator,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur lors de la soumission');
+      setSubmitted(true);
+    } catch (err: any) {
+      setSubmitError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-etorf-neutral-500">Chargement...</p>
+      </div>
+    );
+  }
+
+  if (error || !request) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="max-w-md w-full card p-8 text-center">
+          <div className="text-5xl mb-4">❌</div>
+          <h1 className="text-xl font-bold text-etorf-neutral-900 mb-2">
+            Demande introuvable
+          </h1>
+          <p className="text-etorf-neutral-600">{error || 'Référence invalide'}</p>
+          <Link href="/" className="btn-primary mt-6 inline-flex">
+            Retour à l'accueil
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (submitted) {
+    return (
+      <div className="min-h-screen bg-etorf-neutral-50 py-10 px-4">
+        <div className="max-w-md mx-auto card p-8 text-center">
+          <div className="text-5xl mb-4">✅</div>
+          <h1 className="text-xl font-bold text-etorf-neutral-900 mb-2">
+            Paiement soumis
+          </h1>
+          <p className="text-etorf-neutral-600 mb-4">
+            Votre ID de transaction a été enregistré. Le receveur va confirmer votre paiement.
+          </p>
+          <div className="bg-etorf-primary/10 rounded p-4 mb-4">
+            <p className="text-xs text-etorf-neutral-500 mb-1">
+              Conservez cette référence :
+            </p>
+            <p className="text-2xl font-mono font-bold text-etorf-primary">
+              {request.reference}
+            </p>
+          </div>
+          <Link
+            href={`/t/${request.reference}`}
+            className="btn-primary w-full"
+          >
+            Suivre ma transaction
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const expired = new Date(request.expires_at) < new Date();
+
+  return (
+    <div className="min-h-screen bg-etorf-neutral-50 py-10 px-4">
+      <div className="max-w-md mx-auto">
+        <div className="text-center mb-6">
+          <Link href="/" className="text-2xl font-bold text-etorf-primary">
+            ETORF
+          </Link>
+        </div>
+
+        {/* Récap offre */}
+        <div className="card p-6 mb-4">
+          <h1 className="text-xl font-bold text-etorf-neutral-900 mb-1">
+            {request.offer.name}
+          </h1>
+          {request.offer.description && (
+            <p className="text-sm text-etorf-neutral-600 mb-3">
+              {request.offer.description}
+            </p>
+          )}
+          <div className="flex justify-between items-center pt-3 border-t border-etorf-neutral-200">
+            <span className="text-etorf-neutral-600">Montant à payer</span>
+            <span className="text-2xl font-bold text-etorf-primary">
+              {Number(request.amount_expected).toLocaleString()} {request.currency}
+            </span>
+          </div>
+        </div>
+
+        {/* Référence unique */}
+        <div className="card p-6 mb-4 bg-etorf-primary/5 border-2 border-etorf-primary/30">
+          <p className="text-xs uppercase tracking-wider text-etorf-primary font-semibold mb-1">
+            ⚠️ Référence unique à noter absolument
+          </p>
+          <p className="text-3xl font-mono font-bold text-etorf-primary text-center my-3">
+            {request.reference}
+          </p>
+          <p className="text-xs text-etorf-neutral-600 text-center">
+            Vous devrez la mentionner dans le motif de votre transfert Mobile Money.
+            Sans elle, votre paiement ne pourra pas être vérifié.
+          </p>
+        </div>
+
+        {/* Instructions */}
+        <div className="card p-6 mb-4">
+          <h2 className="font-semibold text-etorf-neutral-900 mb-3">
+            Comment payer ?
+          </h2>
+          <ol className="space-y-2 text-sm text-etorf-neutral-700 list-decimal list-inside">
+            <li>
+              Envoyez <strong>{Number(request.amount_expected).toLocaleString()} {request.currency}</strong> au numéro{' '}
+              <strong>{request.receiver.name}</strong>
+            </li>
+            <li>
+              Mentionnez la référence <strong>{request.reference}</strong> dans le motif
+            </li>
+            <li>
+              Notez l'ID de transaction que vous recevrez par SMS
+            </li>
+            <li>
+              Saisissez ci-dessous l'ID de transaction pour confirmer
+            </li>
+          </ol>
+        </div>
+
+        {/* Formulaire */}
+        {expired ? (
+          <div className="alert-danger">
+            Cette demande a expiré. Contactez le receveur pour en créer une nouvelle.
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="card p-6 space-y-4">
+            {submitError && <div className="alert-danger">{submitError}</div>}
+
+            <div>
+              <label className="label">Votre opérateur</label>
+              <select
+                required
+                className="input"
+                value={operator}
+                onChange={(e) => setOperator(e.target.value)}
+              >
+                <option value="">— Sélectionnez —</option>
+                <option value="MTN">MTN</option>
+                <option value="Moov">Moov</option>
+                <option value="Celtiis">Celtiis</option>
+                <option value="Wave">Wave</option>
+                <option value="Autre">Autre</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="label">ID de transaction</label>
+              <input
+                type="text"
+                required
+                className="input font-mono"
+                placeholder="Ex : TX123456789"
+                value={transactionId}
+                onChange={(e) => setTransactionId(e.target.value)}
+              />
+              <p className="text-xs text-etorf-neutral-500 mt-1">
+                Vous le trouverez dans le SMS de confirmation de votre opérateur.
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary w-full"
+            >
+              {submitting ? 'Envoi...' : 'Confirmer mon paiement'}
+            </button>
+          </form>
+        )}
+
+        <p className="text-center text-xs text-etorf-neutral-400 mt-6">
+          © 2026 ETORF, filiale de Nour Enterprises BJ
+        </p>
+      </div>
+    </div>
+  );
+}
