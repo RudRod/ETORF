@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 
@@ -54,7 +54,7 @@ export default function PublicTransactionPage() {
   const [clientConfirmLoading, setClientConfirmLoading] = useState(false);
   const [clientConfirmError, setClientConfirmError] = useState<string | null>(null);
 
-  const loadTransaction = async () => {
+  const loadTransaction = useCallback(async () => {
     try {
       const res = await fetch(`/api/t/${ref}`);
       const data = await res.json();
@@ -65,11 +65,11 @@ export default function PublicTransactionPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [ref]);
 
   useEffect(() => {
     loadTransaction();
-  }, [ref]);
+  }, [loadTransaction]);
 
   const handleClientConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -239,21 +239,25 @@ export default function PublicTransactionPage() {
 
                 {/* Statut des 2 confirmations */}
                 <div className="grid grid-cols-2 gap-2 mt-3">
-                  <div className={`p-3 rounded border ${
-                    delivery.receiver_confirmed
-                      ? 'border-green-200 bg-green-50'
-                      : 'border-etorf-neutral-200 bg-white'
-                  }`}>
+                  <div
+                    className={`p-3 rounded border ${
+                      delivery.receiver_confirmed
+                        ? 'border-green-200 bg-green-50'
+                        : 'border-etorf-neutral-200 bg-white'
+                    }`}
+                  >
                     <p className="text-xs text-etorf-neutral-500">Receveur</p>
                     <p className="text-sm font-medium">
                       {delivery.receiver_confirmed ? '✅ Confirmé' : '⚠️ Non confirmé'}
                     </p>
                   </div>
-                  <div className={`p-3 rounded border ${
-                    delivery.client_confirmed
-                      ? 'border-green-200 bg-green-50'
-                      : 'border-etorf-neutral-200 bg-white'
-                  }`}>
+                  <div
+                    className={`p-3 rounded border ${
+                      delivery.client_confirmed
+                        ? 'border-green-200 bg-green-50'
+                        : 'border-etorf-neutral-200 bg-white'
+                    }`}
+                  >
                     <p className="text-xs text-etorf-neutral-500">Client</p>
                     <p className="text-sm font-medium">
                       {delivery.client_confirmed ? '✅ Confirmé' : '⚠️ Non confirmé'}
@@ -276,21 +280,25 @@ export default function PublicTransactionPage() {
                 )}
 
                 <div className="grid grid-cols-2 gap-2">
-                  <div className={`p-3 rounded border ${
-                    delivery.receiver_confirmed
-                      ? 'border-green-200 bg-green-50'
-                      : 'border-etorf-neutral-200 bg-white'
-                  }`}>
+                  <div
+                    className={`p-3 rounded border ${
+                      delivery.receiver_confirmed
+                        ? 'border-green-200 bg-green-50'
+                        : 'border-etorf-neutral-200 bg-white'
+                    }`}
+                  >
                     <p className="text-xs text-etorf-neutral-500">Receveur</p>
                     <p className="text-sm font-medium">
                       {delivery.receiver_confirmed ? '✅ A livré' : '⏳ En attente'}
                     </p>
                   </div>
-                  <div className={`p-3 rounded border ${
-                    delivery.client_confirmed
-                      ? 'border-green-200 bg-green-50'
-                      : 'border-etorf-neutral-200 bg-white'
-                  }`}>
+                  <div
+                    className={`p-3 rounded border ${
+                      delivery.client_confirmed
+                        ? 'border-green-200 bg-green-50'
+                        : 'border-etorf-neutral-200 bg-white'
+                    }`}
+                  >
                     <p className="text-xs text-etorf-neutral-500">Client</p>
                     <p className="text-sm font-medium">
                       {delivery.client_confirmed ? '✅ A reçu' : '⏳ En attente'}
@@ -434,4 +442,4 @@ export default function PublicTransactionPage() {
       )}
     </div>
   );
-                }
+                                                                     }
