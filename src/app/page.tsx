@@ -74,7 +74,7 @@ export default async function HomePage() {
             {dict.purpose.title}
           </h2>
           <div className="grid gap-6 md:grid-cols-3">
-            {dict.purpose.cards.map((card, i) => (
+            {dict.purpose.cards.map((card: any, i: number) => (
               <div key={i} className="card p-6">
                 <div className="text-3xl mb-3">
                   {i === 0 ? '📡' : i === 1 ? '🔍' : '✅'}
@@ -103,7 +103,7 @@ export default async function HomePage() {
             {dict.howItWorks.title}
           </h2>
           <div className="grid gap-6 md:grid-cols-3">
-            {dict.howItWorks.steps.map((step, i) => (
+            {dict.howItWorks.steps.map((step: any, i: number) => (
               <div key={i} className="relative card-hover p-6">
                 <div className="absolute -top-4 -left-2 w-10 h-10 rounded-full bg-etorf-primary text-white flex items-center justify-center font-bold text-lg shadow-md">
                   {step.number}
@@ -147,110 +147,110 @@ export default async function HomePage() {
       </section>
 
       {/* ============ PROFILS ============ */}
-      <section id="profiles" className="py-16 md:py-24 bg-etorf-neutral-50">
-        <div className="container-page">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900">
-              {dict.profiles.title}
-            </h2>
-            <p className="text-etorf-neutral-500 mt-2">{dict.profiles.subtitle}</p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {dict.profiles.items.map((item, i) => (
-              <div key={i} className="card-hover p-6">
-                <div className="text-3xl mb-3">{item.emoji}</div>
-                <h3 className="font-semibold text-etorf-neutral-900 mb-2">
-                  {item.name}
-                </h3>
-                <p className="text-etorf-neutral-600 text-sm leading-relaxed">
-                  {item.text}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============ CONDITIONS D'USAGE ============ */}
-      <section className="py-16 md:py-24">
-        <div className="container-page max-w-3xl">
-          <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900 text-center mb-10">
-            {dict.requirements.title}
-          </h2>
-          <ul className="space-y-4">
-            {dict.requirements.items.map((item, i) => (
-              <li key={i} className="flex items-start gap-3 card p-4">
-                <span className="text-etorf-primary text-xl leading-none">✓</span>
-                <span className="text-etorf-neutral-700">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* ============ TARIFS ============ */}
-      <section id="pricing" className="py-16 md:py-24 bg-etorf-neutral-50">
-        <div className="container-page">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900">
-              {dict.pricing.title}
-            </h2>
-            <p className="text-etorf-neutral-500 mt-2">{dict.pricing.subtitle}</p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full bg-white rounded-lg shadow-card text-sm">
-              <thead className="bg-etorf-neutral-100 text-etorf-neutral-700">
-                <tr>
-                  <th className="px-4 py-3 text-left font-semibold">{dict.pricing.columns.type}</th>
-                  <th className="px-4 py-3 text-right font-semibold">{dict.pricing.columns.key}</th>
-                  <th className="px-4 py-3 text-right font-semibold">{dict.pricing.columns.monthly}</th>
-                  <th className="px-4 py-3 text-right font-semibold hidden sm:table-cell">{dict.pricing.columns.yearly}</th>
-                  <th className="px-4 py-3 text-right font-semibold hidden md:table-cell">{dict.pricing.columns.threshold}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-etorf-neutral-200">
-                {dict.pricing.rows.map((row, i) => (
-                  <tr key={i} className="hover:bg-etorf-neutral-50">
-                    <td className="px-4 py-3 font-medium text-etorf-neutral-900">{row.type}</td>
-                    <td className="px-4 py-3 text-right text-etorf-neutral-700">{row.key}</td>
-                    <td className="px-4 py-3 text-right text-etorf-neutral-700">{row.monthly}</td>
-                    <td className="px-4 py-3 text-right text-etorf-neutral-700 hidden sm:table-cell">{row.yearly}</td>
-                    <td className="px-4 py-3 text-right text-etorf-neutral-500 hidden md:table-cell">{row.threshold}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-xs text-etorf-neutral-500 text-center mt-4">
-            {dict.pricing.tiersNote} — {dict.pricing.currency}
+<section id="profiles" className="py-16 md:py-24 bg-etorf-neutral-50">
+  <div className="container-page">
+    <div className="text-center mb-12">
+      <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900">
+        {dict.profiles.title}
+      </h2>
+      <p className="text-etorf-neutral-500 mt-2">{dict.profiles.subtitle}</p>
+    </div>
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {dict.profiles.items.map((item: any, i: number) => (
+        <div key={i} className="card-hover p-6">
+          <div className="text-3xl mb-3">{item.emoji}</div>
+          <h3 className="font-semibold text-etorf-neutral-900 mb-2">
+            {item.name}
+          </h3>
+          <p className="text-etorf-neutral-600 text-sm leading-relaxed">
+            {item.text}
           </p>
         </div>
-      </section>
+      ))}
+    </div>
+  </div>
+</section>
 
-      {/* ============ FAQ ============ */}
-      <section id="faq" className="py-16 md:py-24">
-        <div className="container-page max-w-3xl">
-          <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900 text-center mb-10">
-            {dict.faq.title}
-          </h2>
-          <div className="space-y-4">
-            {dict.faq.items.map((item, i) => (
-              <details key={i} className="card p-5 group">
-                <summary className="font-semibold text-etorf-neutral-900 cursor-pointer list-none flex justify-between items-center">
-                  {item.q}
-                  <span className="text-etorf-primary group-open:rotate-45 transition-transform text-xl leading-none">+</span>
-                </summary>
-                <p className="text-etorf-neutral-600 text-sm mt-3 leading-relaxed">
-                  {item.a}
-                </p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+{/* ============ CONDITIONS D'USAGE ============ */}
+<section className="py-16 md:py-24">
+  <div className="container-page max-w-3xl">
+    <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900 text-center mb-10">
+      {dict.requirements.title}
+    </h2>
+    <ul className="space-y-4">
+      {dict.requirements.items.map((item: string, i: number) => (
+        <li key={i} className="flex items-start gap-3 card p-4">
+          <span className="text-etorf-primary text-xl leading-none">✓</span>
+          <span className="text-etorf-neutral-700">{item}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
 
-      {/* ============ CTA FINAL ============ */}
+{/* ============ TARIFS ============ */}
+<section id="pricing" className="py-16 md:py-24 bg-etorf-neutral-50">
+  <div className="container-page">
+    <div className="text-center mb-10">
+      <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900">
+        {dict.pricing.title}
+      </h2>
+      <p className="text-etorf-neutral-500 mt-2">{dict.pricing.subtitle}</p>
+    </div>
+
+    <div className="overflow-x-auto">
+      <table className="w-full bg-white rounded-lg shadow-card text-sm">
+        <thead className="bg-etorf-neutral-100 text-etorf-neutral-700">
+          <tr>
+            <th className="px-4 py-3 text-left font-semibold">{dict.pricing.columns.type}</th>
+            <th className="px-4 py-3 text-right font-semibold">{dict.pricing.columns.key}</th>
+            <th className="px-4 py-3 text-right font-semibold">{dict.pricing.columns.monthly}</th>
+            <th className="px-4 py-3 text-right font-semibold hidden sm:table-cell">{dict.pricing.columns.yearly}</th>
+            <th className="px-4 py-3 text-right font-semibold hidden md:table-cell">{dict.pricing.columns.threshold}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-etorf-neutral-200">
+          {dict.pricing.rows.map((row: any, i: number) => (
+            <tr key={i} className="hover:bg-etorf-neutral-50">
+              <td className="px-4 py-3 font-medium text-etorf-neutral-900">{row.type}</td>
+              <td className="px-4 py-3 text-right text-etorf-neutral-700">{row.key}</td>
+              <td className="px-4 py-3 text-right text-etorf-neutral-700">{row.monthly}</td>
+              <td className="px-4 py-3 text-right text-etorf-neutral-700 hidden sm:table-cell">{row.yearly}</td>
+              <td className="px-4 py-3 text-right text-etorf-neutral-500 hidden md:table-cell">{row.threshold}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p className="text-xs text-etorf-neutral-500 text-center mt-4">
+      {dict.pricing.tiersNote} — {dict.pricing.currency}
+    </p>
+  </div>
+</section>
+
+{/* ============ FAQ ============ */}
+<section id="faq" className="py-16 md:py-24">
+  <div className="container-page max-w-3xl">
+    <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900 text-center mb-10">
+      {dict.faq.title}
+    </h2>
+    <div className="space-y-4">
+      {dict.faq.items.map((item: any, i: number) => (
+        <details key={i} className="card p-5 group">
+          <summary className="font-semibold text-etorf-neutral-900 cursor-pointer list-none flex justify-between items-center">
+            {item.q}
+            <span className="text-etorf-primary group-open:rotate-45 transition-transform text-xl leading-none">+</span>
+          </summary>
+          <p className="text-etorf-neutral-600 text-sm mt-3 leading-relaxed">
+            {item.a}
+          </p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+            {/* ============ CTA FINAL ============ */}
       <section className="py-16 md:py-20 bg-etorf-primary text-white">
         <div className="container-page text-center">
           <h2 className="text-2xl md:text-3xl font-bold mb-3">{dict.cta.title}</h2>
@@ -291,6 +291,11 @@ export default async function HomePage() {
                 <li><Link href="/register" className="hover:text-white">{dict.footer.links.dev}</Link></li>
                 <li><Link href="/register" className="hover:text-white">{dict.footer.links.freelance}</Link></li>
                 <li>
+                  <Link href="/download" className="hover:text-white">
+                    📱 Application Android
+                  </Link>
+                </li>
+                <li>
                   <a href="https://the-nour-enterprises.netlify.app/" target="_blank" rel="noopener noreferrer" className="hover:text-white">
                     {dict.footer.parent} →
                   </a>
@@ -302,4 +307,4 @@ export default async function HomePage() {
       </footer>
     </div>
   );
-      }
+}
