@@ -4,9 +4,14 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { registerSchema } from '@/lib/api/schemas/auth';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
 import { sendVerificationEmail } from '@/lib/email/verification';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(req: NextRequest) {
   try {
+    // Rate limiting par IP : 5 inscriptions / heure
+    const rateCheck = await enforceRateLimit(req, 'register');
+    if (!rateCheck.ok) return rateCheck.response;
+
     const body = await req.json();
     const result = registerSchema.safeParse(body);
 
@@ -48,8 +53,6 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Envoyer l'email de vérification (non bloquant)
-    // Si l'envoi échoue, le compte est quand même créé → l'utilisateur
-    // pourra demander un renvoi depuis la page de login.
     sendVerificationEmail(authData.user.id, email, full_name).catch((err) =>
       console.error('Erreur envoi email vérification (non bloquant):', err)
     );
