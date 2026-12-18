@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
 import { getAuthenticatedUser } from '@/lib/auth/get-user';
 import { notifyClientPaymentConfirmed } from '@/lib/email/notify';
+import { sendWebhook, buildPaymentValidatedPayload } from '@/lib/security/webhook';
 
 // =====================================================================
 // Schéma de validation Zod
@@ -43,7 +44,6 @@ async function findMatchingRequest(
   receiverIds: string[],
   sms: z.infer<typeof smsItemSchema>
 ): Promise<{ request: MatchedRequest | null; score: number; details: any }> {
-  // Priorité 1 : matching par référence (critère fort)
   if (sms.parsed_reference) {
     const { data } = await supabase
       .from('payment_requests')
@@ -54,17 +54,10 @@ async function findMatchingRequest(
       .single();
 
     if (data) {
-      return {
-        request: data,
-        score: 100,
-        details: { matched_by: 'reference' },
-      };
+      return { request: data, score: 100, details: { matched_by: 'reference' } };
     }
   }
 
-  // Priorité 2 : matching par montant + date (moins fiable)
-  // On cherche les demandes en attente dont le montant correspond exactement
-  // et dont la date-heure du SMS est postérieure à la demande.
   if (sms.parsed_amount) {
     const { data: candidates } = await supabase
       .from('payment_requests')
@@ -76,21 +69,11 @@ async function findMatchingRequest(
       .limit(5);
 
     if (candidates && candidates.length === 1) {
-      // Un seul candidat → probable
-      return {
-        request: candidates[0],
-        score: 60,
-        details: { matched_by: 'amount_unique' },
-      };
+      return { request: candidates[0], score: 60, details: { matched_by: 'amount_unique' } };
     }
 
     if (candidates && candidates.length > 1) {
-      // Plusieurs candidats → ambigu, on ne valide pas auto
-      return {
-        request: null,
-        score: 30,
-        details: { matched_by: 'amount_ambiguous', candidates: candidates.length },
-      };
+      return { request: null, score: 30, details: { matched_by: 'amount_ambiguous', candidates: candidates.length } };
     }
   }
 
@@ -112,7 +95,6 @@ export async function POST(req: NextRequest) {
 
     const supabase = createAdminClient() as any;
 
-    // 1. Récupérer les receivers du compte
     const { data: receivers } = await supabase
       .from('fund_receivers')
       .select('id')
@@ -120,12 +102,7 @@ export async function POST(req: NextRequest) {
 
     const receiverIds = (receivers || []).map((r: any) => r.id);
     if (receiverIds.length === 0) {
-      return apiSuccess({
-        synced: 0,
-        matched: 0,
-        validated: 0,
-        message: 'Aucun receiver associé à ce compte',
-      });
+      return apiSuccess({ synced: 0, matched: 0, validated: 0, message: 'Aucun receiver associé à ce compte' });
     }
 
     let syncedCount = 0;
@@ -133,14 +110,8 @@ export async function POST(req: NextRequest) {
     let validatedCount = 0;
     const processed: any[] = [];
 
-    // 2. Traiter chaque SMS
     for (const sms of result.data.sms) {
       try {
-        // 2a. Enregistrer le SMS dans sms_events
-        const smsDate = sms.sms_date ? new Date(sms.sms_date).toISOString() : new Date().toISOString();
-
-        // On associe le SMS au premier receiver (le plus probable)
-        // (plus tard : on pourra affiner par opérateur ou référence)
         const receiverId = receiverIds[0];
 
         const { data: smsEvent, error: smsErr } = await supabase
@@ -160,61 +131,32 @@ export async function POST(req: NextRequest) {
           .single();
 
         if (smsErr) {
-          console.error('[Sync] Erreur insert sms_event:', smsErr);
-          processed.push({ sms: sms.raw_sms.slice(0, 30) + '...', status: 'insert_failed', error: smsErr.message });
+          processed.push({ status: 'insert_failed', error: smsErr.message });
           continue;
         }
 
         syncedCount += 1;
 
-        // 2b. Chercher la demande correspondante
         const match = await findMatchingRequest(supabase, receiverIds, sms);
 
         if (!match.request) {
-          processed.push({
-            sms_id: smsEvent.id,
-            status: 'no_match',
-            score: match.score,
-            details: match.details,
-          });
+          processed.push({ sms_id: smsEvent.id, status: 'no_match', score: match.score });
           continue;
         }
 
         matchedCount += 1;
+        const req_ = match.request;
 
-        // 2c. Vérification multicritères
-        // On calcule les critères obligatoires :
-        // - montant ≥ attendu
-        // - date-heure SMS ≥ demande.created_at
-        // - opérateur cohérent (si parsé)
-        const req = match.request;
-
-        const amountOk =
-          sms.parsed_amount != null && sms.parsed_amount >= req.amount_expected;
-
-        const datetimeOk =
-          sms.parsed_datetime != null &&
-          new Date(sms.parsed_datetime) >= new Date(req.created_at);
-
-        // Opérateur : si pas parsé, on considère comme OK (critère non bloquant
-        // car l'app Android lit les SMS de réception — l'opérateur est souvent
-        // mentionné, mais pas toujours de façon exploitable).
+        const amountOk = sms.parsed_amount != null && sms.parsed_amount >= req_.amount_expected;
+        const datetimeOk = sms.parsed_datetime != null && new Date(sms.parsed_datetime) >= new Date(req_.created_at);
         const operatorOk = sms.parsed_operator != null;
-
-        // Référence : si elle a matché, c'est déjà un signal fort.
         const referenceMatched = match.details.matched_by === 'reference';
+        const canAutoValidate = referenceMatched && amountOk && datetimeOk;
 
-        // Verdict : 
-        // - Si référence matchée + montant OK + date OK → validation auto
-        // - Sinon → on laisse en attente manuelle (le receveur confirmera)
-        const canAutoValidate =
-          referenceMatched && amountOk && datetimeOk;
-
-        // 2d. Mettre à jour sms_event avec le matched_request_id
         await supabase
           .from('sms_events')
           .update({
-            matched_request_id: req.id,
+            matched_request_id: req_.id,
             match_score: match.score,
             match_details: match.details,
             processed: true,
@@ -222,11 +164,8 @@ export async function POST(req: NextRequest) {
           })
           .eq('id', smsEvent.id);
 
-        // 2e. Si auto-validation possible → valider la demande
         if (canAutoValidate) {
-          // Récupérer le transaction_id s'il est disponible
           const txId = sms.parsed_transaction_id || null;
-
           const updateData: any = {
             status: 'validated',
             validated_at: new Date().toISOString(),
@@ -241,44 +180,38 @@ export async function POST(req: NextRequest) {
               auto_validated: true,
             },
           };
-
-          // Si le transaction_id n'était pas encore renseigné, on le met
-          if (txId) {
-            updateData.transaction_id = txId;
-          }
+          if (txId) updateData.transaction_id = txId;
 
           const { error: updErr } = await supabase
             .from('payment_requests')
             .update(updateData)
-            .eq('id', req.id)
+            .eq('id', req_.id)
             .in('status', ['awaiting_payment', 'paid_pending_verif', 'verifying']);
 
           if (!updErr) {
             validatedCount += 1;
 
-            // Notifier le client (non bloquant)
-            notifyClientPaymentConfirmed(req.id).catch((err) =>
+            // Email au client (non bloquant)
+            notifyClientPaymentConfirmed(req_.id).catch((err) =>
               console.error('[Sync] Erreur notifyClientPaymentConfirmed:', err)
             );
 
-            processed.push({
-              sms_id: smsEvent.id,
-              request_id: req.id,
-              reference: req.reference,
-              status: 'auto_validated',
-              score: match.score,
-            });
+            // Webhook au développeur (non bloquant)
+            buildPaymentValidatedPayload(req_.id)
+              .then((payload) => {
+                if (payload) {
+                  sendWebhook(req_.receiver_id, payload, req_.id).catch((err) =>
+                    console.error('[Sync] Erreur webhook:', err)
+                  );
+                }
+              })
+              .catch((err) => console.error('[Sync] Erreur buildWebhookPayload:', err));
+
+            processed.push({ sms_id: smsEvent.id, request_id: req_.id, reference: req_.reference, status: 'auto_validated', score: match.score });
           } else {
-            processed.push({
-              sms_id: smsEvent.id,
-              request_id: req.id,
-              status: 'update_failed',
-              error: updErr.message,
-            });
+            processed.push({ sms_id: smsEvent.id, request_id: req_.id, status: 'update_failed', error: updErr.message });
           }
         } else {
-          // Pas de validation auto → on met juste à jour le sms_event_id
-          // sur la demande (sans changer le statut). Le receveur pourra confirmer manuellement.
           await supabase
             .from('payment_requests')
             .update({
@@ -293,15 +226,9 @@ export async function POST(req: NextRequest) {
                 reason: 'manual_confirmation_required',
               },
             })
-            .eq('id', req.id);
+            .eq('id', req_.id);
 
-          processed.push({
-            sms_id: smsEvent.id,
-            request_id: req.id,
-            reference: req.reference,
-            status: 'pending_manual',
-            score: match.score,
-          });
+          processed.push({ sms_id: smsEvent.id, request_id: req_.id, reference: req_.reference, status: 'pending_manual', score: match.score });
         }
       } catch (err: any) {
         console.error('[Sync] Erreur traitement SMS:', err);
