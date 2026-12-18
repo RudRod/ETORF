@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { registerSchema } from '@/lib/api/schemas/auth';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
+import { sendVerificationEmail } from '@/lib/email/verification';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,33 +24,44 @@ export async function POST(req: NextRequest) {
     });
 
     if (authError || !authData.user) {
-      return apiError(authError?.message || 'Erreur lors de la création du compte auth', 400);
+      return apiError(
+        authError?.message || 'Erreur lors de la création du compte auth',
+        400
+      );
     }
 
     // 2. Création dans notre table public.accounts
-    // On utilise le client admin pour bypasser les RLS (l'utilisateur n'est pas encore connecté)
     const adminSupabase = createAdminClient() as any;
-    
+
     const { error: dbError } = await adminSupabase
       .from('accounts')
       .insert({
-        id: authData.user.id, // On lie l'ID Supabase Auth à notre table
+        id: authData.user.id,
         email,
         full_name,
         role,
-        status: 'pending', // En attente de validation admin
+        status: 'pending',
       });
 
     if (dbError) {
-      // En cas d'erreur, on pourrait supprimer l'utilisateur Auth, mais on laisse pour l'instant
       return apiError(`Erreur base de données : ${dbError.message}`, 500);
     }
 
-    return apiSuccess({
-      message: 'Compte créé. En attente de validation par un administrateur.',
-      user: { id: authData.user.id, email, role },
-    }, 201);
+    // 3. Envoyer l'email de vérification (non bloquant)
+    // Si l'envoi échoue, le compte est quand même créé → l'utilisateur
+    // pourra demander un renvoi depuis la page de login.
+    sendVerificationEmail(authData.user.id, email, full_name).catch((err) =>
+      console.error('Erreur envoi email vérification (non bloquant):', err)
+    );
 
+    return apiSuccess(
+      {
+        message:
+          'Compte créé. Un email de vérification a été envoyé. Vérifiez votre boîte de réception.',
+        user: { id: authData.user.id, email, role },
+      },
+      201
+    );
   } catch (error: any) {
     console.error('Erreur API Register:', error);
     return apiError(error.message || 'Erreur interne', 500);
