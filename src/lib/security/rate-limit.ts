@@ -1,5 +1,5 @@
 import 'server-only';
-import { Ratelimit } from '@upstash/ratelimit';
+import { Ratelimit, type Duration } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
 // =====================================================================
@@ -41,11 +41,21 @@ function getUpstashLimiter(
   return limiter;
 }
 
-function msToUpstashWindow(ms: number): string {
-  if (ms >= 24 * 3600 * 1000) return `${Math.round(ms / (24 * 3600 * 1000))} d`;
-  if (ms >= 3600 * 1000) return `${Math.round(ms / (3600 * 1000))} h`;
-  if (ms >= 60 * 1000) return `${Math.round(ms / (60 * 1000))} m`;
-  return `${Math.round(ms / 1000)} s`;
+/**
+ * Convertit une durée en ms vers le format Duration attendu par Upstash.
+ * Le type de retour est explicitement `Duration` pour satisfaire TypeScript.
+ */
+function msToUpstashWindow(ms: number): Duration {
+  if (ms >= 24 * 3600 * 1000) {
+    return `${Math.round(ms / (24 * 3600 * 1000))} d` as Duration;
+  }
+  if (ms >= 3600 * 1000) {
+    return `${Math.round(ms / (3600 * 1000))} h` as Duration;
+  }
+  if (ms >= 60 * 1000) {
+    return `${Math.round(ms / (60 * 1000))} m` as Duration;
+  }
+  return `${Math.round(ms / 1000)} s` as Duration;
 }
 
 // =====================================================================
