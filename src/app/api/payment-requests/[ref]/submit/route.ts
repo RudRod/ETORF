@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
 import { notifyReceiverPendingPayment } from '@/lib/email/notify';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 const submitSchema = z.object({
   transaction_id: z.string().min(4, 'ID de transaction requis').max(100),
@@ -15,6 +16,10 @@ export async function POST(
   { params }: { params: { ref: string } }
 ) {
   try {
+    // Rate limiting : 10 soumissions / min par IP
+    const rateCheck = await enforceRateLimit(req, 'submitPayment');
+    if (!rateCheck.ok) return rateCheck.response;
+
     const body = await req.json();
     const result = submitSchema.safeParse(body);
     if (!result.success) return apiZodError(result.error);
@@ -42,13 +47,11 @@ export async function POST(
       return apiError('Cette demande a expiré', 410);
     }
 
-    // Détection livraison manuelle requise
     const offer = (pr as any).offers;
     const requiresDeliveryConfirmation =
       pr.delivery_confirmation_required ||
       (offer?.delivery_type === 'after_payment' && offer?.delivery_mechanism === 'manual');
 
-    // Si livraison manuelle → email client obligatoire
     if (requiresDeliveryConfirmation && (!result.data.client_email || result.data.client_email === '')) {
       return apiError(
         'Un email est obligatoire pour cette offre (livraison manuelle requise)',
@@ -82,7 +85,6 @@ export async function POST(
       return apiError(`Erreur mise à jour : ${updErr.message}`, 500);
     }
 
-    // Notifier le receveur (non bloquant)
     notifyReceiverPendingPayment(pr.id).catch((err) =>
       console.error('Erreur notifyReceiverPendingPayment (non bloquant):', err)
     );
