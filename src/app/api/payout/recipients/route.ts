@@ -3,14 +3,18 @@ import { z } from 'zod';
 import { registerRecipientSchema } from '@/lib/api/schemas/payout';
 import { registerRecipient } from '@/lib/services/payout-service';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
-// On ajoute le slug de campagne dans le body
 const bodySchema = registerRecipientSchema.extend({
   campaign_slug: z.string().min(3, 'Slug de campagne requis'),
 });
 
 export async function POST(req: NextRequest) {
   try {
+    // Rate limiting : 10 inscriptions / min par IP
+    const rateCheck = await enforceRateLimit(req, 'payoutRegister');
+    if (!rateCheck.ok) return rateCheck.response;
+
     const body = await req.json();
     const result = bodySchema.safeParse(body);
 
