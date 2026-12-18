@@ -6,24 +6,16 @@ import { createAdminClient } from '@/lib/supabase/admin';
 // Signature HMAC
 // =====================================================================
 
-/**
- * Calcule la signature HMAC-SHA256 du payload avec la clé secrète.
- * Le développeur vérifie cette signature côté serveur.
- */
 export function signWebhookPayload(payload: string, secretKey: string): string {
   return crypto.createHmac('sha256', secretKey).update(payload).digest('hex');
 }
 
-/**
- * Vérifie une signature (utile pour les tests + doc développeur)
- */
 export function verifyWebhookSignature(
   payload: string,
   signature: string,
   secretKey: string
 ): boolean {
   const expected = signWebhookPayload(payload, secretKey);
-  // Comparaison à temps constant pour éviter les timing attacks
   try {
     return crypto.timingSafeEqual(
       Buffer.from(signature, 'hex'),
@@ -35,7 +27,7 @@ export function verifyWebhookSignature(
 }
 
 // =====================================================================
-// Envoi du webhook
+// Types
 // =====================================================================
 
 export interface WebhookPayload {
@@ -55,17 +47,19 @@ export interface WebhookPayload {
   };
 }
 
-/**
- * Envoie un webhook signé à l'URL configurée sur le receiver.
- * Non bloquant : retourne { sent: boolean, error?: string }.
- */
+// =====================================================================
+// Envoi + log
+// =====================================================================
+
 export async function sendWebhook(
   receiverId: string,
-  payload: WebhookPayload
+  payload: WebhookPayload,
+  paymentRequestId?: string
 ): Promise<{ sent: boolean; error?: string; status?: number }> {
   const supabase = createAdminClient() as any;
+  const startTime = Date.now();
 
-  // 1. Récupérer l'URL + la clé secrète du receiver
+  // 1. Récupérer l'URL + la clé secrète
   const { data: receiver } = await supabase
     .from('fund_receivers')
     .select(
@@ -84,31 +78,23 @@ export async function sendWebhook(
   const webhookUrl = source?.webhook_url;
 
   if (!webhookUrl) {
-    // Pas de webhook configuré → on ne fait rien (ce n'est pas une erreur)
     return { sent: false, error: 'no_webhook_configured' };
   }
-
-  // 2. Récupérer la clé secrète en clair
-  // ⚠️ On a stocké seulement le HASH de la clé secrète en base.
-  // Pour signer, on doit utiliser la clé en clair... mais elle n'est pas récupérable.
-  // Solution : on utilise une clé dérivée (HMAC de la clé publique + secret interne)
-  // ou on demande au développeur de fournir une clé webhook dédiée.
-  // → Pour l'instant, on utilise le secret_key_hash comme clé HMAC (le développeur
-  //   ne peut PAS vérifier car il n'a pas le hash... sauf s'il utilise sa clé secrète).
-  // → Meilleure approche : une clé webhook dédiée, stockée en clair (ou chiffrée récupérable).
-  // → Pour MVP : on utilise le secret_key_hash (le développeur qui connaît sa clé secrète
-  //   peut recalculer le hash SHA-256 → il obtient la même clé HMAC).
 
   const secretKeyHash = source?.secret_key_hash;
   if (!secretKeyHash) {
     return { sent: false, error: 'no_secret_key' };
   }
 
-  // 3. Sérialiser + signer
+  // 2. Sérialiser + signer
   const payloadStr = JSON.stringify(payload);
   const signature = signWebhookPayload(payloadStr, secretKeyHash);
 
-  // 4. Envoyer le webhook
+  // 3. Envoyer
+  let statusCode: number | null = null;
+  let success = false;
+  let errorMessage: string | null = null;
+
   try {
     const res = await fetch(webhookUrl, {
       method: 'POST',
@@ -120,19 +106,43 @@ export async function sendWebhook(
         'User-Agent': 'ETORF-Webhook/1.0',
       },
       body: payloadStr,
-      // Timeout via AbortSignal.timeout (Node 18+)
       signal: AbortSignal.timeout(10000),
     });
 
-    return {
-      sent: res.ok,
-      status: res.status,
-      error: res.ok ? undefined : `HTTP ${res.status}`,
-    };
+    statusCode = res.status;
+    success = res.ok;
+    if (!res.ok) errorMessage = `HTTP ${res.status}`;
   } catch (err: any) {
+    errorMessage = err.message;
     console.error('[Webhook] Erreur envoi:', err);
-    return { sent: false, error: err.message };
   }
+
+  // 4. Log dans webhook_logs (toujours, succès ou échec)
+  const durationMs = Date.now() - startTime;
+
+  try {
+    await supabase.from('webhook_logs').insert({
+      receiver_id: receiverId,
+      payment_request_id: paymentRequestId || null,
+      event: payload.event,
+      url: webhookUrl,
+      payload,
+      signature,
+      status_code: statusCode,
+      success,
+      error_message: errorMessage,
+      duration_ms: durationMs,
+    });
+  } catch (logErr) {
+    console.error('[Webhook] Erreur log:', logErr);
+    // Non bloquant
+  }
+
+  return {
+    sent: success,
+    status: statusCode || undefined,
+    error: errorMessage || undefined,
+  };
 }
 
 // =====================================================================
