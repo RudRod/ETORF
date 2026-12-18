@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { resendVerificationEmail } from '@/lib/email/verification';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 const resendSchema = z.object({
   email: z.string().email('Email invalide'),
@@ -9,6 +10,10 @@ const resendSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    // Rate limiting par IP : 3 renvois / heure
+    const rateCheck = await enforceRateLimit(req, 'resendVerification');
+    if (!rateCheck.ok) return rateCheck.response;
+
     const body = await req.json();
     const result = resendSchema.safeParse(body);
     if (!result.success) return apiZodError(result.error);
