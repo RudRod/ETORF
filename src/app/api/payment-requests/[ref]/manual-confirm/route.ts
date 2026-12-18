@@ -5,6 +5,7 @@ import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
 import { getAuthenticatedUser } from '@/lib/auth/get-user';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { notifyClientPaymentConfirmed } from '@/lib/email/notify';
+import { sendWebhook, buildPaymentValidatedPayload } from '@/lib/security/webhook';
 
 export async function POST(
   req: NextRequest,
@@ -21,7 +22,7 @@ export async function POST(
     const supabase = createAdminClient() as any;
     const { data: pr } = await supabase
       .from('payment_requests')
-      .select('id')
+      .select('id, receiver_id')
       .eq('reference', params.ref)
       .single();
 
@@ -29,11 +30,23 @@ export async function POST(
 
     const confirmed = await manualConfirmPayment(pr.id, result.data, user.account_id);
 
-    // Si validé, notifier le client (non bloquant)
+    // Si validé → notifier le client + webhook
     if (confirmed.validated) {
+      // Email au client (non bloquant)
       notifyClientPaymentConfirmed(pr.id).catch((err) =>
         console.error('Erreur notifyClientPaymentConfirmed (non bloquant):', err)
       );
+
+      // Webhook au développeur (non bloquant)
+      buildPaymentValidatedPayload(pr.id)
+        .then((payload) => {
+          if (payload) {
+            sendWebhook(pr.receiver_id, payload, pr.id).catch((err) =>
+              console.error('Erreur webhook (non bloquant):', err)
+            );
+          }
+        })
+        .catch((err) => console.error('Erreur buildWebhookPayload:', err));
     }
 
     return apiSuccess({
