@@ -1,20 +1,37 @@
 import { NextRequest } from 'next/server';
-import { payoutCaseASchema } from '@/lib/api/schemas/dispute';
-import { openPayoutCaseA } from '@/lib/services/dispute-service';
+import { z } from 'zod';
+import { caseCSchema } from '@/lib/api/schemas/dispute';
+import { openCaseC } from '@/lib/services/dispute-service';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
+import { getAuthenticatedUser } from '@/lib/auth/get-user';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
+
+// Le body étend caseCSchema avec receiver_id (la cible de la suspension)
+const bodySchema = caseCSchema.extend({
+  receiver_id: z.string().uuid('ID de receveur invalide'),
+});
 
 export async function POST(req: NextRequest) {
   try {
-    // Rate limiting : 5 signalements / heure par IP
-    const rateCheck = await enforceRateLimit(req, 'openDispute');
+    const { user, errorResponse } = await getAuthenticatedUser();
+    if (errorResponse) return errorResponse;
+
+    // Vérification admin
+    if (user.role !== 'admin') {
+      return apiError('Réservé aux administrateurs ETORF', 403);
+    }
+
+    // Rate limiting : 20 / heure (admin authentifié, moins sensible que les routes publiques)
+    const rateCheck = await enforceRateLimit(req, 'default', `admin:${user.account_id}`);
     if (!rateCheck.ok) return rateCheck.response;
 
     const body = await req.json();
-    const result = payoutCaseASchema.safeParse(body);
+    const result = bodySchema.safeParse(body);
     if (!result.success) return apiZodError(result.error);
 
-    const dispute = await openPayoutCaseA(result.data);
+    const { receiver_id, ...caseData } = result.data;
+
+    const dispute = await openCaseC(receiver_id, caseData);
 
     return apiSuccess(
       {
@@ -24,15 +41,8 @@ export async function POST(req: NextRequest) {
       201
     );
   } catch (error: any) {
-    console.error('Erreur API Payout Case A:', error);
-    const isBusinessError =
-      error.message?.includes('introuvable') ||
-      error.message?.includes('déjà') ||
-      error.message?.includes('payé');
-
-    return apiError(
-      error.message || 'Erreur interne',
-      isBusinessError ? 400 : 500
-    );
+    console.error('Erreur API Case C:', error);
+    const isBusinessError = error.message?.includes('introuvable');
+    return apiError(error.message || 'Erreur interne', isBusinessError ? 404 : 500);
   }
 }
