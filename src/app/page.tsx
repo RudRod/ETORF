@@ -146,6 +146,83 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ============ AVANTAGES ============ */}
+      <section id="advantages" className="py-16 md:py-24 bg-etorf-neutral-50">
+        <div className="container-page">
+          <div className="text-center mb-12">
+            <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900">
+              {dict.advantages.title}
+            </h2>
+            <p className="text-etorf-neutral-500 mt-2">{dict.advantages.subtitle}</p>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {dict.advantages.items.map((item: any, i: number) => (
+              <div key={i} className="card p-6 text-center">
+                <div className="text-4xl mb-3">{item.emoji}</div>
+                <h3 className="font-semibold text-etorf-neutral-900 mb-2">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-etorf-neutral-600 leading-relaxed">
+                  {item.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ MINIMUM vs MAXIMUM ============ */}
+      <section id="requirements-levels" className="py-16 md:py-24">
+        <div className="container-page">
+          <div className="text-center mb-12">
+            <h2 className="text-2xl md:text-3xl font-bold text-etorf-neutral-900">
+              {dict.requirementLevels.title}
+            </h2>
+            <p className="text-etorf-neutral-500 mt-2">
+              {dict.requirementLevels.subtitle}
+            </p>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2 max-w-5xl mx-auto">
+            <div className="card p-6 border-2 border-etorf-primary/30 bg-etorf-primary/5">
+              <div className="text-3xl mb-3">🟢</div>
+              <h3 className="text-xl font-bold text-etorf-neutral-900 mb-4">
+                {dict.requirementLevels.minimum.title}
+              </h3>
+              <p className="text-sm text-etorf-neutral-600 mb-4">
+                {dict.requirementLevels.minimum.description}
+              </p>
+              <ul className="space-y-2 text-sm">
+                {dict.requirementLevels.minimum.items.map((item: string, i: number) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="text-etorf-primary">✓</span>
+                    <span className="text-etorf-neutral-700">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="card p-6 border-2 border-etorf-accent/30 bg-etorf-accent/5">
+              <div className="text-3xl mb-3">🚀</div>
+              <h3 className="text-xl font-bold text-etorf-neutral-900 mb-4">
+                {dict.requirementLevels.maximum.title}
+              </h3>
+              <p className="text-sm text-etorf-neutral-600 mb-4">
+                {dict.requirementLevels.maximum.description}
+              </p>
+              <ul className="space-y-2 text-sm">
+                {dict.requirementLevels.maximum.items.map((item: string, i: number) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="text-etorf-accent">★</span>
+                    <span className="text-etorf-neutral-700">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ============ PROFILS ============ */}
 <section id="profiles" className="py-16 md:py-24 bg-etorf-neutral-50">
   <div className="container-page">
@@ -290,11 +367,6 @@ export default async function HomePage() {
               <ul className="space-y-2 text-sm">
                 <li><Link href="/register" className="hover:text-white">{dict.footer.links.dev}</Link></li>
                 <li><Link href="/register" className="hover:text-white">{dict.footer.links.freelance}</Link></li>
-                <li>
-                  <Link href="/download" className="hover:text-white">
-                    📱 Application Android
-                  </Link>
-                </li>
                 <li>
                   <a href="https://the-nour-enterprises.netlify.app/" target="_blank" rel="noopener noreferrer" className="hover:text-white">
                     {dict.footer.parent} →
