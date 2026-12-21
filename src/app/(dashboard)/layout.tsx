@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { LogoutButton } from '@/components/LogoutButton';
+import { NotificationBell } from '@/components/NotificationBell';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -10,7 +11,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <span className="text-xl font-bold text-etorf-primary">ETORF</span>
           </Link>
 
-          <nav className="flex items-center gap-4 text-sm font-medium text-etorf-neutral-600">
+          <nav className="flex items-center gap-3 text-sm font-medium text-etorf-neutral-600">
             <Link href="/dashboard" className="hover:text-etorf-primary hidden sm:inline">
               Tableau de bord
             </Link>
@@ -27,6 +28,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             >
               📱 App
             </Link>
+            <NotificationBell />
             <LogoutButton />
           </nav>
         </div>
