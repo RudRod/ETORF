@@ -10,9 +10,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <span className="text-xl font-bold text-etorf-primary">ETORF</span>
           </Link>
 
-          <nav className="flex items-center gap-6 text-sm font-medium text-etorf-neutral-600">
-            <Link href="/dashboard" className="hover:text-etorf-primary">Tableau de bord</Link>
-            <Link href="/projects" className="hover:text-etorf-primary">Projets</Link>
+          <nav className="flex items-center gap-4 text-sm font-medium text-etorf-neutral-600">
+            <Link href="/dashboard" className="hover:text-etorf-primary hidden sm:inline">
+              Tableau de bord
+            </Link>
+            <Link href="/payments" className="hover:text-etorf-primary hidden sm:inline">
+              Paiements
+            </Link>
+            <Link href="/settings" className="hover:text-etorf-primary hidden sm:inline">
+              Paramètres
+            </Link>
+            <Link
+              href="/download"
+              className="hover:text-etorf-primary hidden md:inline-flex items-center gap-1"
+              title="Application Android"
+            >
+              📱 App
+            </Link>
             <LogoutButton />
           </nav>
         </div>
