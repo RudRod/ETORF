@@ -64,6 +64,59 @@
       }
     }
   },
+  "advantages": {
+    "title": "Pourquoi choisir ETORF ?",
+    "subtitle": "La solution de confiance pour tracer vos paiements mobiles",
+    "items": [
+      {
+        "emoji": "🎯",
+        "title": "Traçabilité totale",
+        "text": "Chaque paiement est observé, vérifié et archivé. Aucun franc ne passe sans trace."
+      },
+      {
+        "emoji": "⚡",
+        "title": "Validation automatique",
+        "text": "L'app Android lit vos SMS de réception et valide les paiements sans aucune action manuelle."
+      },
+      {
+        "emoji": "📄",
+        "title": "Reçus certifiés QR",
+        "text": "Un reçu unique et vérifiable est envoyé à toutes les parties dès qu'un paiement est validé."
+      },
+      {
+        "emoji": "⚖️",
+        "title": "Litiges traités vite",
+        "text": "Agent IA + décision humaine : vos litiges sont analysés et résolus rapidement, équitablement."
+      }
+    ]
+  },
+  "requirementLevels": {
+    "title": "Ce qu'il faut pour commencer",
+    "subtitle": "Du minimum pour démarrer au maximum pour tirer profit d'ETORF",
+    "minimum": {
+      "title": "🟢 Minimum pour démarrer",
+      "description": "Les bases indispensables pour utiliser ETORF",
+      "items": [
+        "Un numéro Mobile Money dédié aux paiements",
+        "Un smartphone Android (ou un navigateur pour la PWA)",
+        "Un accès internet régulier",
+        "Une pièce d'identité valide pour la validation KYC",
+        "Création de compte gratuite (clé + licence payantes après validation)"
+      ]
+    },
+    "maximum": {
+      "title": "🚀 Maximum pour tirer profit",
+      "description": "Ce qui vous permet de tirer le meilleur d'ETORF",
+      "items": [
+        "App Android installée (validation automatique par SMS)",
+        "Webhook configuré (déblocage instantané côté site)",
+        "Catalogue d'offres complet dans le dashboard",
+        "RCCM présenté (au-delà du seuil de traction)",
+        "Licence annuelle active (économies + tranquillité)",
+        "Export régulier des données (archivage + purge SMS)"
+      ]
+    }
+  },
   "profiles": {
     "title": "À qui ça s'adresse ?",
     "subtitle": "6 profils, une seule solution",
