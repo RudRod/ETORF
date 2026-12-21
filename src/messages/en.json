@@ -64,6 +64,59 @@
       }
     }
   },
+  "advantages": {
+    "title": "Why choose ETORF?",
+    "subtitle": "The trusted solution to trace your mobile payments",
+    "items": [
+      {
+        "emoji": "🎯",
+        "title": "Full traceability",
+        "text": "Every payment is observed, verified and archived. Not a single franc goes untraced."
+      },
+      {
+        "emoji": "⚡",
+        "title": "Automatic validation",
+        "text": "The Android app reads your receipt SMS and validates payments without any manual action."
+      },
+      {
+        "emoji": "📄",
+        "title": "Certified QR receipts",
+        "text": "A unique, verifiable receipt is sent to all parties as soon as a payment is validated."
+      },
+      {
+        "emoji": "⚖️",
+        "title": "Fast dispute handling",
+        "text": "AI agent + human decision: your disputes are analyzed and resolved quickly, fairly."
+      }
+    ]
+  },
+  "requirementLevels": {
+    "title": "What you need to start",
+    "subtitle": "From the minimum to get started to the maximum to profit from ETORF",
+    "minimum": {
+      "title": "🟢 Minimum to get started",
+      "description": "Essential basics to use ETORF",
+      "items": [
+        "A Mobile Money number dedicated to payments",
+        "An Android smartphone (or a browser for the PWA)",
+        "Regular internet access",
+        "A valid ID document for KYC validation",
+        "Free account creation (key + licence paid after validation)"
+      ]
+    },
+    "maximum": {
+      "title": "🚀 Maximum to profit",
+      "description": "What lets you get the most out of ETORF",
+      "items": [
+        "Android app installed (automatic SMS validation)",
+        "Webhook configured (instant unlock on your site)",
+        "Complete offer catalogue in the dashboard",
+        "RCCM submitted (beyond the traction threshold)",
+        "Active annual licence (savings + peace of mind)",
+        "Regular data export (archiving + SMS purge)"
+      ]
+    }
+  },
   "profiles": {
     "title": "Who is it for?",
     "subtitle": "6 profiles, one solution",
