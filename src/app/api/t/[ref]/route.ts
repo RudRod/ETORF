@@ -2,6 +2,16 @@ import { NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { apiSuccess, apiError } from '@/lib/api/response';
 
+function maskEmail(email: string | null | undefined): string | null {
+  if (!email) return null;
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return null;
+  if (local.length <= 2) {
+    return `${local[0]}***@${domain}`;
+  }
+  return `${local[0]}${'*'.repeat(Math.min(local.length - 1, 5))}@${domain}`;
+}
+
 export async function GET(
   req: NextRequest,
   { params }: { params: { ref: string } }
@@ -36,7 +46,6 @@ export async function GET(
     const receiverConfirmed = confirmations.some((c: any) => c.party === 'receiver');
     const clientConfirmed = confirmations.some((c: any) => c.party === 'client');
 
-    // Construire le bloc delivery
     let delivery = null;
     if (pr.delivery_confirmation_required) {
       delivery = {
@@ -63,7 +72,7 @@ export async function GET(
         currency: pr.currency,
         created_at: pr.created_at,
         validated_at: pr.validated_at,
-        client_email: pr.client_email,
+        client_email: maskEmail(pr.client_email),
         receipt_number: (pr as any).receipts?.receipt_number || null,
         offer_name: (pr as any).offers?.name || null,
         receiver_name: (pr as any).fund_receivers?.display_name || null,
@@ -73,6 +82,6 @@ export async function GET(
     });
   } catch (error: any) {
     console.error('Erreur API Transaction:', error);
-    return apiError(error.message || 'Erreur interne', 500);
+    return apiError('Erreur interne', 500);
   }
 }
