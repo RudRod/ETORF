@@ -2,17 +2,9 @@ import 'server-only';
 import { Ratelimit, type Duration } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
-// =====================================================================
-// Détection : Upstash configuré ou non
-// =====================================================================
-
 const hasUpstash =
   !!process.env.UPSTASH_REDIS_REST_URL &&
   !!process.env.UPSTASH_REDIS_REST_TOKEN;
-
-// =====================================================================
-// Cache des limiters (créés une seule fois par action)
-// =====================================================================
 
 const limiters = new Map<string, Ratelimit>();
 
@@ -41,10 +33,6 @@ function getUpstashLimiter(
   return limiter;
 }
 
-/**
- * Convertit une durée en ms vers le format Duration attendu par Upstash.
- * Le type de retour est explicitement `Duration` pour satisfaire TypeScript.
- */
 function msToUpstashWindow(ms: number): Duration {
   if (ms >= 24 * 3600 * 1000) {
     return `${Math.round(ms / (24 * 3600 * 1000))} d` as Duration;
@@ -57,10 +45,6 @@ function msToUpstashWindow(ms: number): Duration {
   }
   return `${Math.round(ms / 1000)} s` as Duration;
 }
-
-// =====================================================================
-// Fallback en mémoire (si Upstash pas configuré)
-// =====================================================================
 
 interface MemoryEntry {
   count: number;
@@ -101,10 +85,6 @@ function checkMemoryLimit(
   };
 }
 
-// =====================================================================
-// Presets
-// =====================================================================
-
 export const RATE_LIMITS = {
   login: { maxAttempts: 10, windowMs: 15 * 60 * 1000 },
   register: { maxAttempts: 5, windowMs: 60 * 60 * 1000 },
@@ -120,10 +100,6 @@ export const RATE_LIMITS = {
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;
 
-// =====================================================================
-// Helper : extraire l'identifiant client
-// =====================================================================
-
 export function getClientIdentifier(req: Request, fallback?: string): string {
   const forwarded = req.headers.get('x-forwarded-for');
   if (forwarded) {
@@ -134,10 +110,6 @@ export function getClientIdentifier(req: Request, fallback?: string): string {
   if (realIp) return realIp;
   return fallback || 'unknown';
 }
-
-// =====================================================================
-// Fonction principale
-// =====================================================================
 
 export async function enforceRateLimit(
   req: Request,
@@ -196,4 +168,19 @@ export async function enforceRateLimit(
       }
     ),
   };
+}
+
+/**
+ * Helper : rate limiting par compte (identifiant = account_id)
+ * À utiliser dans les routes authentifiées
+ */
+export async function enforceRateLimitByAccount(
+  req: Request,
+  action: RateLimitAction,
+  accountId: string
+): Promise<
+  | { ok: true; remaining: number }
+  | { ok: false; response: Response }
+> {
+  return enforceRateLimit(req, action, `account:${accountId}`);
 }
