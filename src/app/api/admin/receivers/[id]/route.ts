@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
 import { getAuthenticatedUser } from '@/lib/auth/get-user';
+import { isOriginValid, csrfErrorResponse } from '@/lib/security/csrf';
+import { logSecurityEvent } from '@/lib/audit/security-logger';
 
 const updateSchema = z.object({
   status: z.enum(['active', 'suspended', 'pending_review', 'closed']),
@@ -14,10 +16,25 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
+    // 1. CSRF check
+    if (!isOriginValid(req)) {
+      await logSecurityEvent('csrf_blocked', req, {
+        action: 'admin.receiver.update',
+        reason: 'Origin invalide',
+      });
+      return csrfErrorResponse();
+    }
+
     const { user, errorResponse } = await getAuthenticatedUser();
     if (errorResponse) return errorResponse;
 
     if (user.role !== 'admin') {
+      await logSecurityEvent('auth_forbidden', req, {
+        account_id: user.account_id,
+        email: user.email,
+        action: 'admin.receiver.update',
+        reason: 'Rôle non admin',
+      });
       return apiError('Réservé aux administrateurs ETORF', 403);
     }
 
@@ -27,7 +44,6 @@ export async function PATCH(
 
     const supabase = createAdminClient() as any;
 
-    // Utiliser les fonctions dédiées selon le statut
     if (result.data.status === 'suspended') {
       await supabase.rpc('fn_suspend_receiver', {
         p_receiver_id: params.id,
@@ -44,7 +60,6 @@ export async function PATCH(
         .update(updates)
         .eq('id', params.id);
 
-      // Propager sur le projet/freelance
       const { data: receiver } = await supabase
         .from('fund_receivers')
         .select('project_id, freelance_id')
@@ -65,7 +80,6 @@ export async function PATCH(
       }
     }
 
-    // Log audit
     await supabase.from('audit_log').insert({
       actor_type: 'account',
       actor_id: user.account_id,
@@ -81,6 +95,6 @@ export async function PATCH(
     });
   } catch (error: any) {
     console.error('Erreur API Admin Receiver PATCH:', error);
-    return apiError(error.message || 'Erreur interne', 500);
+    return apiError('Erreur interne', 500);
   }
 }
