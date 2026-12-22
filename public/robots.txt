@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+Allow: /cgu
+Allow: /mentions-legales
+Allow: /confidentialite
+Allow: /guide
+
+Disallow: /api/
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /login
+Disallow: /register
+Disallow: /t/
+Disallow: /pay/
+Disallow: /r/
+Disallow: /c/
+Disallow: /projects/
+Disallow: /receveur
+Disallow: /payments
+Disallow: /settings
+Disallow: /download
+
+Sitemap: https://etorf.vercel.app/sitemap.xml
