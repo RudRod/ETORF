@@ -6,9 +6,9 @@ import { enforceRateLimit } from '@/lib/security/rate-limit';
 
 export async function POST(req: NextRequest) {
   try {
-    // Rate limiting par IP : 10 tentatives / 15 min
-    const rateCheck = await enforceRateLimit(req, 'login');
-    if (!rateCheck.ok) return rateCheck.response;
+    // 1. Rate limiting par IP (10 / 15 min)
+    const ipRateCheck = await enforceRateLimit(req, 'login');
+    if (!ipRateCheck.ok) return ipRateCheck.response;
 
     const body = await req.json();
     const result = loginSchema.safeParse(body);
@@ -19,7 +19,10 @@ export async function POST(req: NextRequest) {
 
     const { email, password } = result.data;
 
-    // Supabase gère la connexion et pose les cookies via le client server
+    // 2. Rate limiting par email (5 / 15 min) — empêche le brute-force d'un compte
+    const emailRateCheck = await enforceRateLimit(req, 'login', `email:${email.toLowerCase()}`);
+    if (!emailRateCheck.ok) return emailRateCheck.response;
+
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
@@ -36,6 +39,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('Erreur API Login:', error);
-    return apiError(error.message || 'Erreur interne', 500);
+    return apiError('Erreur interne', 500);
   }
 }
