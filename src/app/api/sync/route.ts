@@ -6,10 +6,6 @@ import { getAuthenticatedUser } from '@/lib/auth/get-user';
 import { notifyClientPaymentConfirmed } from '@/lib/email/notify';
 import { sendWebhook, buildPaymentValidatedPayload } from '@/lib/security/webhook';
 
-// =====================================================================
-// Schéma de validation Zod
-// =====================================================================
-
 const smsItemSchema = z.object({
   raw_sms: z.string().min(10),
   sender: z.string().optional().nullable(),
@@ -24,10 +20,6 @@ const smsItemSchema = z.object({
 const syncSchema = z.object({
   sms: z.array(smsItemSchema).min(1, 'Au moins un SMS requis').max(100),
 });
-
-// =====================================================================
-// Matching d'un SMS avec les demandes en attente
-// =====================================================================
 
 type MatchedRequest = {
   id: string;
@@ -80,10 +72,6 @@ async function findMatchingRequest(
   return { request: null, score: 0, details: { matched_by: 'none' } };
 }
 
-// =====================================================================
-// Route POST /api/sync
-// =====================================================================
-
 export async function POST(req: NextRequest) {
   try {
     const { user, errorResponse } = await getAuthenticatedUser();
@@ -102,12 +90,19 @@ export async function POST(req: NextRequest) {
 
     const receiverIds = (receivers || []).map((r: any) => r.id);
     if (receiverIds.length === 0) {
-      return apiSuccess({ synced: 0, matched: 0, validated: 0, message: 'Aucun receiver associé à ce compte' });
+      return apiSuccess({
+        synced: 0,
+        matched: 0,
+        validated: 0,
+        requires_receiver_action: false,
+        message: 'Aucun receiver associé à ce compte',
+      });
     }
 
     let syncedCount = 0;
     let matchedCount = 0;
     let validatedCount = 0;
+    let anyRequiresAction = false;
     const processed: any[] = [];
 
     for (const sms of result.data.sms) {
@@ -131,7 +126,11 @@ export async function POST(req: NextRequest) {
           .single();
 
         if (smsErr) {
-          processed.push({ status: 'insert_failed', error: smsErr.message });
+          processed.push({
+            status: 'insert_failed',
+            requires_receiver_action: false,
+            error: smsErr.message,
+          });
           continue;
         }
 
@@ -140,7 +139,12 @@ export async function POST(req: NextRequest) {
         const match = await findMatchingRequest(supabase, receiverIds, sms);
 
         if (!match.request) {
-          processed.push({ sms_id: smsEvent.id, status: 'no_match', score: match.score });
+          processed.push({
+            sms_id: smsEvent.id,
+            status: 'no_match',
+            requires_receiver_action: false,
+            score: match.score,
+          });
           continue;
         }
 
@@ -191,12 +195,10 @@ export async function POST(req: NextRequest) {
           if (!updErr) {
             validatedCount += 1;
 
-            // Email au client (non bloquant)
             notifyClientPaymentConfirmed(req_.id).catch((err) =>
               console.error('[Sync] Erreur notifyClientPaymentConfirmed:', err)
             );
 
-            // Webhook au développeur (non bloquant)
             buildPaymentValidatedPayload(req_.id)
               .then((payload) => {
                 if (payload) {
@@ -207,11 +209,27 @@ export async function POST(req: NextRequest) {
               })
               .catch((err) => console.error('[Sync] Erreur buildWebhookPayload:', err));
 
-            processed.push({ sms_id: smsEvent.id, request_id: req_.id, reference: req_.reference, status: 'auto_validated', score: match.score });
+            processed.push({
+              sms_id: smsEvent.id,
+              request_id: req_.id,
+              reference: req_.reference,
+              status: 'auto_validated',
+              requires_receiver_action: false,
+              score: match.score,
+            });
           } else {
-            processed.push({ sms_id: smsEvent.id, request_id: req_.id, status: 'update_failed', error: updErr.message });
+            processed.push({
+              sms_id: smsEvent.id,
+              request_id: req_.id,
+              status: 'update_failed',
+              requires_receiver_action: false,
+              error: updErr.message,
+            });
           }
         } else {
+          // Pas d'auto-validation → le receveur doit confirmer manuellement
+          anyRequiresAction = true;
+
           await supabase
             .from('payment_requests')
             .update({
@@ -228,11 +246,18 @@ export async function POST(req: NextRequest) {
             })
             .eq('id', req_.id);
 
-          processed.push({ sms_id: smsEvent.id, request_id: req_.id, reference: req_.reference, status: 'pending_manual', score: match.score });
+          processed.push({
+            sms_id: smsEvent.id,
+            request_id: req_.id,
+            reference: req_.reference,
+            status: 'pending_manual',
+            requires_receiver_action: true,
+            score: match.score,
+          });
         }
       } catch (err: any) {
         console.error('[Sync] Erreur traitement SMS:', err);
-        processed.push({ status: 'error', error: err.message });
+        processed.push({ status: 'error', requires_receiver_action: false, error: err.message });
       }
     }
 
@@ -240,6 +265,7 @@ export async function POST(req: NextRequest) {
       synced: syncedCount,
       matched: matchedCount,
       validated: validatedCount,
+      requires_receiver_action: anyRequiresAction,
       processed,
     });
   } catch (error: any) {
