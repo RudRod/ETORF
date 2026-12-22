@@ -360,6 +360,7 @@ export default async function HomePage() {
                 <li><Link href="/cgu" className="hover:text-white">{dict.footer.links.cgu}</Link></li>
                 <li><Link href="/mentions-legales" className="hover:text-white">{dict.footer.links.legal}</Link></li>
                 <li><Link href="/confidentialite" className="hover:text-white">{dict.footer.links.privacy}</Link></li>
+                <li><Link href="/guide" className="hover:text-white">📖 Guide PDF</Link></li>
               </ul>
             </div>
             <div>
