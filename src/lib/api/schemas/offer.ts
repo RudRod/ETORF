@@ -1,9 +1,5 @@
 import { z } from 'zod';
 
-// =====================================================================
-// Objet de base (sans refine) → utilisable pour .partial()
-// =====================================================================
-
 const offerObjectSchema = z.object({
   name: z.string().min(2, 'Nom requis').max(200),
   description: z.string().max(2000).optional(),
@@ -23,12 +19,7 @@ const offerObjectSchema = z.object({
   delivery_details: z.string().max(2000).optional(),
   active: z.boolean().optional().default(true),
   sort_order: z.number().int().min(0).optional().default(0),
-});
-
-// =====================================================================
-// Création : objet de base + refine (mécanisme + interval obligatoires
-// pour les offres after_payment)
-// =====================================================================
+}).strict();
 
 export const createOfferSchema = offerObjectSchema.refine(
   (data) => {
@@ -47,15 +38,7 @@ export const createOfferSchema = offerObjectSchema.refine(
   }
 );
 
-// =====================================================================
-// Mise à jour (PATCH) : partiel de l'objet de base (sans refine)
-// =====================================================================
-
 export const updateOfferSchema = offerObjectSchema.partial();
-
-// =====================================================================
-// Types inférés
-// =====================================================================
 
 export type CreateOfferInput = z.infer<typeof createOfferSchema>;
 export type UpdateOfferInput = z.infer<typeof updateOfferSchema>;
