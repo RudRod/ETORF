@@ -3,7 +3,41 @@ import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { apiSuccess, apiError, apiZodError } from '@/lib/api/response';
 import { getAuthenticatedUser } from '@/lib/auth/get-user';
-import { sendWebhook } from '@/lib/security/webhook';
+
+// =====================================================================
+// Validation URL — interdire les adresses privées / locales
+// =====================================================================
+
+function isForbiddenUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const hostname = parsed.hostname.toLowerCase();
+
+    // Interdire localhost / 127.x
+    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0') {
+      return true;
+    }
+
+    // Interdire les IPs privées (192.168.*, 10.*, 172.16-31.*)
+    const ipMatch = hostname.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+    if (ipMatch) {
+      const [, a, b] = ipMatch.map(Number);
+      if (a === 10) return true;
+      if (a === 192 && b === 168) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+      if (a === 169 && b === 254) return true; // link-local
+    }
+
+    // Interdire les domaines .local, .internal
+    if (hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+      return true;
+    }
+
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 // =====================================================================
 // Schémas
@@ -17,6 +51,9 @@ const registerSchema = z.object({
     .url('URL invalide')
     .refine((url) => url.startsWith('https://'), {
       message: 'Le webhook doit utiliser HTTPS',
+    })
+    .refine((url) => !isForbiddenUrl(url), {
+      message: 'URL interdite (localhost, IP privée ou domaine local)',
     }),
 });
 
@@ -46,7 +83,6 @@ export async function POST(req: NextRequest) {
 
     const supabase = createAdminClient() as any;
 
-    // Vérification de propriété + mise à jour
     if (project_id) {
       const { data: project } = await supabase
         .from('projects')
@@ -70,7 +106,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // freelance_id
     const { data: freelance } = await supabase
       .from('freelance_sellers')
       .select('account_id')
@@ -93,12 +128,12 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('Erreur API Webhook Register POST:', error);
-    return apiError(error.message || 'Erreur interne', 500);
+    return apiError('Erreur interne', 500);
   }
 }
 
 // =====================================================================
-// DELETE — Supprimer l'URL (désactiver les webhooks)
+// DELETE — Supprimer l'URL
 // =====================================================================
 
 export async function DELETE(req: NextRequest) {
@@ -134,10 +169,7 @@ export async function DELETE(req: NextRequest) {
         .update({ webhook_url: null })
         .eq('id', project_id);
 
-      return apiSuccess({
-        message: 'Webhook désactivé',
-        project_id,
-      });
+      return apiSuccess({ message: 'Webhook désactivé', project_id });
     }
 
     const { data: freelance } = await supabase
@@ -155,12 +187,9 @@ export async function DELETE(req: NextRequest) {
       .update({ webhook_url: null })
       .eq('id', freelance_id!);
 
-    return apiSuccess({
-      message: 'Webhook désactivé',
-      freelance_id,
-    });
+    return apiSuccess({ message: 'Webhook désactivé', freelance_id });
   } catch (error: any) {
     console.error('Erreur API Webhook Register DELETE:', error);
-    return apiError(error.message || 'Erreur interne', 500);
+    return apiError('Erreur interne', 500);
   }
 }
