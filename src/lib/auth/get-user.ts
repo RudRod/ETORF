@@ -19,7 +19,6 @@ type AuthResult =
 
 export async function getAuthenticatedUser(): Promise<AuthResult> {
   try {
-    // 1. Lire la session via cookies
     const supabase = await createClient();
     const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
 
@@ -30,11 +29,9 @@ export async function getAuthenticatedUser(): Promise<AuthResult> {
       };
     }
 
-    // À ce stade, TypeScript sait que authUser.email est un string (grâce au check ci-dessus)
     const userId: string = authUser.id;
     const userEmail: string = authUser.email;
 
-    // 2. Récupérer le compte
     const admin = createAdminClient() as any;
     const { data: account, error: accErr } = await admin
       .from('accounts')
@@ -49,7 +46,7 @@ export async function getAuthenticatedUser(): Promise<AuthResult> {
       };
     }
 
-    // 3. Vérifier le statut
+    // Vérifier le statut du compte
     if (account.status === 'closed') {
       return {
         user: null,
@@ -57,7 +54,13 @@ export async function getAuthenticatedUser(): Promise<AuthResult> {
       };
     }
 
-    // 4. Retour
+    if (account.status === 'suspended') {
+      return {
+        user: null,
+        errorResponse: apiError('Ce compte est suspendu. Contactez le support.', 403),
+      };
+    }
+
     return {
       user: {
         id: userId,
@@ -71,10 +74,7 @@ export async function getAuthenticatedUser(): Promise<AuthResult> {
     console.error('Erreur getAuthenticatedUser:', error);
     return {
       user: null,
-      errorResponse: apiError(
-        error.message || 'Erreur d\'authentification',
-        500
-      ),
+      errorResponse: apiError('Erreur d\'authentification', 500),
     };
   }
 }
