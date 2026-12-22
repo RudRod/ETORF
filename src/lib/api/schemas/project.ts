@@ -9,12 +9,10 @@ export const createProjectSchema = z.object({
     .string()
     .regex(/^\+[1-9][0-9]{6,14}$/, 'Format international requis (ex: +229XXXXXXXX)'),
   account_id: z.string().uuid('ID de compte invalide'),
-}).refine((data) => {
-  // Pour website, app, marketplace : URL obligatoire
+}).strict().refine((data) => {
   if (data.type === 'website' || data.type === 'app' || data.type === 'marketplace') {
     return !!data.site_url;
   }
-  // Pour payout : pas d'URL requise
   return true;
 }, {
   message: "L'URL est obligatoire pour ce type de projet",
