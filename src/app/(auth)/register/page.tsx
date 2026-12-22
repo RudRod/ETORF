@@ -15,6 +15,7 @@ export default function RegisterPage() {
     email: '',
     password: '',
     role: 'developer',
+    _honey: '', // Honeypot anti-bot (doit rester vide)
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -36,13 +37,11 @@ export default function RegisterPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || 'Erreur lors de l\'inscription');
+        throw new Error(data.error || "Erreur lors de l'inscription");
       }
 
       setSuccess(true);
-      // On redirige vers login après 2 secondes
-      setTimeout(() => router.push('/login'), 2000);
-      
+      setTimeout(() => router.push('/login'), 3000);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -57,8 +56,8 @@ export default function RegisterPage() {
           <div className="text-green-500 text-5xl mb-4">✓</div>
           <h2 className="text-2xl font-bold text-etorf-neutral-900 mb-2">Compte créé !</h2>
           <p className="text-etorf-neutral-600 mb-6">
-            Votre compte est en attente de validation par un administrateur. 
-            Vous pouvez déjà vous connecter.
+            Un email de vérification vous a été envoyé. Vérifiez votre boîte de réception
+            puis connectez-vous.
           </p>
           <Link href="/login" className="btn-primary w-full">
             Aller à la connexion
@@ -78,11 +77,7 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        {error && (
-          <div className="alert-danger mb-6">
-            {error}
-          </div>
-        )}
+        {error && <div className="alert-danger mb-6">{error}</div>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -145,6 +140,29 @@ export default function RegisterPage() {
           >
             {loading ? 'Création en cours...' : 'Créer mon compte'}
           </button>
+
+          {/* Honeypot anti-bot — caché en CSS */}
+          <div
+            style={{
+              position: 'absolute',
+              left: '-9999px',
+              width: '1px',
+              height: '1px',
+              overflow: 'hidden',
+            }}
+            aria-hidden="true"
+          >
+            <label htmlFor="_honey">Ne pas remplir ce champ</label>
+            <input
+              type="text"
+              id="_honey"
+              name="_honey"
+              tabIndex={-1}
+              autoComplete="off"
+              value={formData._honey}
+              onChange={handleChange}
+            />
+          </div>
         </form>
 
         <div className="mt-6 text-center text-sm text-etorf-neutral-500">
@@ -156,4 +174,4 @@ export default function RegisterPage() {
       </div>
     </div>
   );
-            }
+}
