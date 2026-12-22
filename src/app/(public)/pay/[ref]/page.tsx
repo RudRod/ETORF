@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { COUNTRY_NAMES, getCurrencyForCountry } from '@/lib/currency/countries';
 
 type PaymentRequest = {
   id: string;
@@ -33,6 +34,9 @@ export default function PayPage() {
   const [operator, setOperator] = useState('');
   const [transactionId, setTransactionId] = useState('');
   const [clientEmail, setClientEmail] = useState('');
+  const [clientCountry, setClientCountry] = useState('');
+  const [clientCurrency, setClientCurrency] = useState('XOF');
+  const [conversionRate, setConversionRate] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -52,6 +56,34 @@ export default function PayPage() {
     })();
   }, [ref]);
 
+  // Charger la conversion quand le pays change
+  useEffect(() => {
+    (async () => {
+      if (!clientCountry || !request) return;
+      const currency = getCurrencyForCountry(clientCountry);
+      setClientCurrency(currency);
+
+      if (currency === request.currency) {
+        setConversionRate(1);
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          `/api/currency/rates?from=${currency}&to=${request.currency}&amount=1`
+        );
+        const data = await res.json();
+        if (res.ok && data.data?.rate) {
+          setConversionRate(data.data.rate);
+        } else {
+          setConversionRate(null);
+        }
+      } catch {
+        setConversionRate(null);
+      }
+    })();
+  }, [clientCountry, request]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -65,6 +97,8 @@ export default function PayPage() {
           transaction_id: transactionId,
           client_operator: operator,
           client_email: clientEmail,
+          client_country: clientCountry || undefined,
+          client_currency: clientCurrency || undefined,
         }),
       });
       const data = await res.json();
@@ -102,7 +136,6 @@ export default function PayPage() {
     );
   }
 
-  // Détecte si la double confirmation est requise
   const requiresDeliveryConfirmation =
     request.offer.delivery_type === 'after_payment' &&
     request.offer.delivery_mechanism === 'manual';
@@ -140,10 +173,7 @@ export default function PayPage() {
             </div>
           )}
 
-          <Link
-            href={`/t/${request.reference}`}
-            className="btn-primary w-full"
-          >
+          <Link href={`/t/${request.reference}`} className="btn-primary w-full">
             Suivre ma transaction
           </Link>
         </div>
@@ -152,6 +182,12 @@ export default function PayPage() {
   }
 
   const expired = new Date(request.expires_at) < new Date();
+
+  // Montant converti dans la devise du client
+  const convertedAmount =
+    conversionRate && clientCurrency !== request.currency
+      ? Number(request.amount_expected) / conversionRate
+      : null;
 
   return (
     <div className="min-h-screen bg-etorf-neutral-50 py-10 px-4">
@@ -173,7 +209,6 @@ export default function PayPage() {
             </p>
           )}
 
-          {/* Info livraison */}
           {requiresDeliveryConfirmation && deliveryIntervalHours && (
             <div className="bg-etorf-accent/10 border border-etorf-accent/30 rounded p-3 mb-3 text-xs text-etorf-neutral-700">
               <strong>📦 Livraison sous {deliveryIntervalHours}h</strong>
@@ -190,6 +225,26 @@ export default function PayPage() {
               {Number(request.amount_expected).toLocaleString()} {request.currency}
             </span>
           </div>
+
+          {convertedAmount !== null && clientCurrency !== request.currency && (
+            <div className="mt-3 pt-3 border-t border-etorf-neutral-200 text-sm">
+              <div className="flex justify-between items-center">
+                <span className="text-etorf-neutral-600">
+                  Équivalent en {clientCurrency}
+                </span>
+                <span className="font-semibold text-etorf-neutral-900">
+                  ≈ {convertedAmount.toLocaleString('fr-FR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{' '}
+                  {clientCurrency}
+                </span>
+              </div>
+              <p className="text-xs text-etorf-neutral-500 mt-1">
+                Taux : 1 {clientCurrency} = {conversionRate?.toFixed(2)} {request.currency}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Référence unique */}
@@ -236,6 +291,25 @@ export default function PayPage() {
         ) : (
           <form onSubmit={handleSubmit} className="card p-6 space-y-4">
             {submitError && <div className="alert-danger">{submitError}</div>}
+
+            <div>
+              <label className="label">Votre pays</label>
+              <select
+                className="input"
+                value={clientCountry}
+                onChange={(e) => setClientCountry(e.target.value)}
+              >
+                <option value="">— Sélectionnez —</option>
+                {Object.entries(COUNTRY_NAMES).map(([code, name]) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-etorf-neutral-500 mt-1">
+                Pour afficher le montant dans votre devise locale
+              </p>
+            </div>
 
             <div>
               <label className="label">Votre opérateur</label>
@@ -304,4 +378,4 @@ export default function PayPage() {
       </div>
     </div>
   );
-        }
+}
